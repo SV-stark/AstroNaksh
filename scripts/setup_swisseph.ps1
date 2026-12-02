@@ -112,7 +112,7 @@ foreach ($file in $required_ephe) {
             try {
                 Invoke-WebRequest -Uri "https://www.astro.com/ftp/swisseph/ephe/$file" -OutFile $dest -TimeoutSec 30
             } catch {
-                Write-Warning "Could not download $file: $_"
+                Write-Warning "Could not download ${file}: $_"
             }
         }
     }

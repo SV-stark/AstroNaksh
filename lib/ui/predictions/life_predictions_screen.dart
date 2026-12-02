@@ -4,6 +4,8 @@ import '../../data/life_prediction_models.dart';
 import '../../data/models.dart';
 import '../../logic/life_prediction_service.dart';
 import '../../ui/utils/responsive_helper.dart';
+import '../styles.dart';
+import '../widgets/celestial_widgets.dart';
 
 /// Life Predictions Screen
 /// Displays comprehensive life predictions based on Vedic astrology
@@ -30,7 +32,14 @@ class _LifePredictionsScreenState extends State<LifePredictionsScreen> {
   Widget build(BuildContext context) {
     return ScaffoldPage(
       header: PageHeader(
-        title: const Text('Life Predictions'),
+        title: Text(
+          'Life Predictions',
+          style: AppStyles.displayStyle(
+            context,
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         leading: IconButton(
           icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.pop(context),
@@ -114,9 +123,9 @@ class _LifePredictionsScreenState extends State<LifePredictionsScreen> {
     final score = result.overallScore;
     final color = _getScoreColor(score);
 
-    return Card(
-      backgroundColor: color.withValues(alpha: 0.1),
-      borderRadius: BorderRadius.circular(16),
+    return CelestialCard(
+      accentBorder: true,
+      borderRadius: 16,
       padding: const EdgeInsets.all(20),
       child: Row(
         children: [

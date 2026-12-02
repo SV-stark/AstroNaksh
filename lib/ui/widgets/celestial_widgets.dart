@@ -96,13 +96,17 @@ class CelestialBadge extends StatelessWidget {
             Icon(icon, size: 12, color: tone),
             const SizedBox(width: 5),
           ],
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: tone,
-              letterSpacing: 0.2,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: tone,
+                letterSpacing: 0.2,
+              ),
             ),
           ),
         ],

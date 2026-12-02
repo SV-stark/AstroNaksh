@@ -11,6 +11,7 @@ import '../core/backup_service.dart';
 import '../core/chart_customization.dart';
 import '../core/settings_provider.dart';
 import '../ui/utils/responsive_helper.dart';
+import 'styles.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -220,7 +221,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final currentTheme =
         ref.watch(settingsProvider).value?.themeMode ?? ThemeMode.system;
     return ScaffoldPage.scrollable(
-      header: const PageHeader(title: Text('Appearance')),
+      header: PageHeader(
+        title: Text(
+          'Appearance',
+          style: AppStyles.displayStyle(
+            context,
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
       children: [
         const Text('App Theme'),
         const SizedBox(height: 8),

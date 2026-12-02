@@ -13,6 +13,7 @@ import '../../logic/matching/matching_models.dart';
 import '../../logic/matching/matching_service.dart';
 import '../../ui/utils/responsive_helper.dart';
 import '../input_screen.dart';
+import '../styles.dart';
 import '../widgets/chart_widget.dart';
 
 class ChartComparisonScreen extends ConsumerStatefulWidget {
@@ -49,7 +50,14 @@ class _ChartComparisonScreenState extends ConsumerState<ChartComparisonScreen> {
     if (_selectedChart1 == null || _selectedChart2 == null) {
       return ScaffoldPage(
         header: PageHeader(
-          title: const Text('Kundali Matching'),
+          title: Text(
+            'Kundali Matching',
+            style: AppStyles.displayStyle(
+              context,
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           leading: IconButton(
             icon: const Icon(FluentIcons.back),
             onPressed: () => Navigator.pop(context),

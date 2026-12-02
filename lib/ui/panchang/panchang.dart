@@ -8,3 +8,4 @@ export 'panchang_muhurta_tab.dart';
 export 'panchang_special_yogas_tab.dart';
 export 'panchang_sun_moon_tab.dart';
 export 'panchang_transits_tab.dart';
+export 'panchang_udaya_lagna_tab.dart';

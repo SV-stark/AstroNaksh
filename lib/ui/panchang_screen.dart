@@ -13,6 +13,7 @@ import '../data/models.dart';
 import '../logic/panchang_service.dart';
 import '../ui/utils/responsive_helper.dart';
 import 'panchang/panchang.dart';
+import 'styles.dart';
 
 class PanchangScreen extends StatefulWidget {
   const PanchangScreen({super.key});
@@ -37,6 +38,7 @@ class _PanchangScreenState extends State<PanchangScreen> {
   List<SpecialYoga> _specialYogas = [];
   bool _isLoading = false;
   PanchakStatus? _panchak;
+  List<UdayaLagnaPeriod> _udayaLagnas = [];
 
   // Tab state
   int _selectedTabIndex = 0;
@@ -216,6 +218,29 @@ class _PanchangScreenState extends State<PanchangScreen> {
       } catch (_) {
         // Panchak load failed — not critical, UI will show a message
       }
+
+      // Load Udaya Lagna schedule (sunrise to next sunrise)
+      try {
+        final sunriseApprox = DateTime(
+          _selectedDate.year,
+          _selectedDate.month,
+          _selectedDate.day,
+          6,
+          0,
+        );
+        final udayaLagnas = await EphemerisManager.jyotish.udayaLagna
+            .calculateUdayaLagnas(
+              date: _selectedDate,
+              location: GeographicLocation(
+                latitude: _selectedCity!.latitude,
+                longitude: _selectedCity!.longitude,
+              ),
+              sunrise: sunriseApprox,
+            );
+        if (mounted) {
+          setState(() => _udayaLagnas = udayaLagnas);
+        }
+      } catch (_) {}
     } catch (e) {
       setState(() => _isLoading = false);
       if (mounted) {
@@ -337,7 +362,14 @@ class _PanchangScreenState extends State<PanchangScreen> {
       },
       child: ScaffoldPage(
         header: PageHeader(
-          title: const Text('Daily Panchang'),
+          title: Text(
+            'Daily Panchang',
+            style: AppStyles.displayStyle(
+              context,
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           leading: IconButton(
             icon: const Icon(FluentIcons.back),
             onPressed: () => Navigator.pop(context),
@@ -683,6 +715,14 @@ class _PanchangScreenState extends State<PanchangScreen> {
                                       onTap: () =>
                                           setState(() => _selectedTabIndex = 8),
                                     ),
+                                    const SizedBox(width: 8),
+                                    _buildTabButton(
+                                      icon: FluentIcons.compass_n_w,
+                                      label: 'Udaya Lagna',
+                                      isSelected: _selectedTabIndex == 9,
+                                      onTap: () =>
+                                          setState(() => _selectedTabIndex = 9),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -771,6 +811,16 @@ class _PanchangScreenState extends State<PanchangScreen> {
                       sliver: SliverToBoxAdapter(
                         child: PanchangSpecialYogasTab(
                           specialYogas: _specialYogas,
+                        ),
+                      ),
+                    )
+                  else if (_selectedTabIndex == 9)
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                      sliver: SliverToBoxAdapter(
+                        child: PanchangUdayaLagnaTab(
+                          periods: _udayaLagnas,
+                          isLoading: _isLoading,
                         ),
                       ),
                     ),

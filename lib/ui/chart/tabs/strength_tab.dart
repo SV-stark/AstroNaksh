@@ -4,7 +4,9 @@ import 'package:jyotish/strength.dart';
 
 import '../../../data/models.dart';
 import '../../../logic/shadbala.dart';
+import '../../styles.dart';
 import '../../utils/responsive_helper.dart';
+import '../../widgets/celestial_widgets.dart';
 
 class StrengthTab extends StatelessWidget {
   const StrengthTab({super.key, required this.data});
@@ -37,11 +39,63 @@ class StrengthTab extends StatelessWidget {
               e.key: e.value.totalBala,
           },
         );
+        final rankedPlanets = sd.detailedShadbala.entries.toList()
+          ..sort((a, b) => b.value.totalBala.compareTo(a.value.totalBala));
+        final rankedHouses = bhavaBala.entries.toList()
+          ..sort((a, b) => b.value.compareTo(a.value));
+        final accent = AppStyles.accentOf(context);
+
         return SingleChildScrollView(
           padding: ResponsiveHelper.getResponsivePadding(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (rankedPlanets.isNotEmpty && rankedHouses.isNotEmpty) ...[
+                CelestialCard(
+                  accentBorder: true,
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const CelestialSectionHeader(
+                        title: 'Strength Overview',
+                        subtitle:
+                            'Consolidated Shadbala & Bhava Bala highlights',
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          CelestialBadge(
+                            label:
+                                'Strongest Planet: ${rankedPlanets.first.key.displayName} (${rankedPlanets.first.value.totalBala.toStringAsFixed(1)}R)',
+                            icon: FluentIcons.favorite_star_fill,
+                            color: AppStyles.beneficColor,
+                          ),
+                          CelestialBadge(
+                            label:
+                                'Weakest Planet: ${rankedPlanets.last.key.displayName} (${rankedPlanets.last.value.totalBala.toStringAsFixed(1)}R)',
+                            color: AppStyles.maleficColor,
+                          ),
+                          CelestialBadge(
+                            label:
+                                'Strongest House: House ${rankedHouses.first.key} (${rankedHouses.first.value.toStringAsFixed(0)})',
+                            icon: FluentIcons.home,
+                            color: accent,
+                          ),
+                          CelestialBadge(
+                            label:
+                                'Weakest House: House ${rankedHouses.last.key} (${rankedHouses.last.value.toStringAsFixed(0)})',
+                            color: AppStyles.warningColor,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
               // ── Ishtaphala / Kashtaphala table ──
               Card(
                 child: Padding(

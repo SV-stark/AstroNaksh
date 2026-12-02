@@ -4,6 +4,16 @@ All notable changes to AstroNaksh are documented in this file.
 
 ## [Unreleased] - 2026-12-02
 
+### 🔭 Newly Wired Jyotish Features & Full-App Celestial Polish
+- **Career & Vocation (D-10)** (`CareerAnalysisScreen`): Added Dashamsha career strength assessment, 10th sign/lord badges, primary career domains, strong D-10 planets, and career themes.
+- **Graha Avastha (Planetary States)** (`GrahaAvasthaScreen`): Added per-planet effect strength bars and Baladi, Jagratadi, and Deeptadi state badges.
+- **Event Timing Predictor** (`EventTimingScreen`): Wired `findEventTimingWindows` with category selection, 3/6/12-month horizons, and scored Dasha + Transit windows.
+- **Sade Sati & Dhaiya Tracker** (`SadeSatiScreen`): Wired `calculateSpecialTransits` with date selection, Sade Sati phase & progress bar, Dhaiya (Panoti), and Panchak status.
+- **Bhava Chalit & Strength Overview**: Added a live `Rashi (D-1)` ↔ `Bhava Chalit` toggle + shifts summary in `D1Tab`, and a ranked **Strength Overview** summary card in `StrengthTab`.
+- **Udaya Lagna, Sarvatobhadra & SVG Share**: Added the `Udaya Lagna` schedule tab in `PanchangScreen`, linked `SarvatobhadraScreen` into `ChartScreen` / `ProLabHubTab`, and added `SVG Vector` export to the share dialog.
+- **East Indian & Western Chart Painters**: Implemented `EastIndianChartPainter` and `WesternChartPainter` and wired all 4 `ChartStyle` modes in `ChartWidget`.
+- **Full-App Celestial Polish & Tests**: Updated `PanchangScreen`, `RashiphalScreen`, `LifePredictionsScreen`, `ChartComparisonScreen`, and `SettingsScreen` headers/cards; added `jyotish_wired_features_test.dart` and `batch2_features_test.dart` (23/23 UI tests passing, 0 `flutter analyze` issues).
+
 ### ✨ Celestial Manuscript UI Redesign (Phases 1–4)
 - **Design System & Typography (`AppStyles`, `CelestialWidgets`)**:
   - Introduced the **Celestial Manuscript** palette (Midnight Indigo dark, Warm Ivory Manuscript light, True Black OLED, Champagne Gold `#E6C27A`, Burnished Bronze `#9A6B16` for WCAG AA light-mode contrast), 7-shade HSL `AccentColor` swatches, `Cormorant Garamond` display headings paired with `Outfit` UI copy and tabular numerals, and reusable `CelestialCard`, `CelestialBadge`, `CelestialSectionHeader`, and `CelestialShimmer` primitives.

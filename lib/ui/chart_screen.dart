@@ -18,7 +18,9 @@ import '../../core/settings_state.dart';
 import '../../data/models.dart';
 import '../../logic/kp_chart_service.dart';
 import 'analysis/ayurvedic_recommendations_screen.dart';
+import 'analysis/career_analysis_screen.dart';
 import 'analysis/gochara_vedha_screen.dart';
+import 'analysis/graha_avastha_screen.dart';
 import 'analysis/graha_yuddha_screen.dart';
 import 'analysis/jaimini_screen.dart';
 import 'analysis/nadi_screen.dart';
@@ -37,8 +39,10 @@ import 'chart/tabs/pro_lab_hub_tab.dart';
 import 'chart/tabs/strength_tab.dart';
 import 'chart/tabs/vargas_tab.dart';
 import 'comparison/chart_comparison_screen.dart';
+import 'predictions/event_timing_screen.dart';
 import 'predictions/life_predictions_screen.dart';
 import 'predictions/rashiphal_dashboard.dart';
+import 'predictions/sade_sati_screen.dart';
 import 'predictions/transit_screen.dart';
 import 'predictions/varshaphal_screen.dart';
 import 'reports/pdf_report_screen.dart';
@@ -48,6 +52,7 @@ import 'strength/shadbala_screen.dart';
 import 'styles.dart';
 import 'tools/ayanamsa_sandbox_screen.dart';
 import 'tools/birth_time_rectifier_screen.dart';
+import 'tools/sarvatobhadra_screen.dart';
 import 'utils/responsive_helper.dart';
 import 'widgets/celestial_share_card.dart';
 
@@ -417,6 +422,13 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
             child: const Text('PDF Report'),
           ),
           Button(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              _shareChartSvg();
+            },
+            child: const Text('SVG Vector'),
+          ),
+          Button(
             onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Cancel'),
           ),
@@ -478,6 +490,33 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
         data,
         birthData,
         filename: '${birthData.name.isEmpty ? 'report' : birthData.name}.pdf',
+      );
+    } catch (error) {
+      _showInfo('Share Failed', '$error', severity: InfoBarSeverity.error);
+    }
+  }
+
+  Future<void> _shareChartSvg() async {
+    final birthData = _birthData;
+    if (birthData == null) return;
+    final data = await _chartDataFuture;
+    if (!mounted) return;
+    if (data == null) {
+      _showInfo(
+        'SVG unavailable',
+        _lastChartError ?? 'The chart data failed to load.',
+        severity: InfoBarSeverity.error,
+      );
+      return;
+    }
+    try {
+      final safeName = birthData.name.trim().isEmpty
+          ? 'chart'
+          : birthData.name.trim().replaceAll(RegExp(r'\s+'), '_');
+      await ChartShareService.shareChartSvg(
+        data.baseChart,
+        filename: '${safeName}_chart.svg',
+        darkTheme: AppStyles.isDark(context),
       );
     } catch (error) {
       _showInfo('Share Failed', '$error', severity: InfoBarSeverity.error);
@@ -784,10 +823,25 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
         FluentIcons.grid_view_small,
       ),
       _AnalysisDestination('bhava-bala', 'Bhava Bala', FluentIcons.home),
+      _AnalysisDestination(
+        'graha-avastha',
+        'Graha Avastha',
+        FluentIcons.lightbulb,
+      ),
     ]),
     _AnalysisGroup('Predictions', FluentIcons.calendar, [
       _AnalysisDestination('transit', 'Transit', FluentIcons.history),
       _AnalysisDestination('varshaphal', 'Varshaphal', FluentIcons.calendar),
+      _AnalysisDestination(
+        'event-timing',
+        'Event Timing',
+        FluentIcons.calendar_mirrored,
+      ),
+      _AnalysisDestination(
+        'sade-sati',
+        'Sade Sati & Dhaiya',
+        FluentIcons.clock,
+      ),
       _AnalysisDestination(
         'sudarshan-chakra',
         'Sudarshan Chakra',
@@ -795,6 +849,16 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
       ),
     ]),
     _AnalysisGroup('Special', FluentIcons.lightbulb, [
+      _AnalysisDestination(
+        'career-analysis',
+        'Career Analysis (D-10)',
+        FluentIcons.trophy,
+      ),
+      _AnalysisDestination(
+        'sarvatobhadra',
+        'Sarvatobhadra Chakra',
+        FluentIcons.grid_view_medium,
+      ),
       _AnalysisDestination(
         'jaimini',
         'Jaimini (AK, Karakamsa)',
@@ -929,6 +993,16 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
       case 'bhava-bala':
       case 'bhava_bala':
         return BhavaBalaScreen(chartData: chartData);
+      case 'graha-avastha':
+        return GrahaAvasthaScreen(chartData: chartData);
+      case 'event-timing':
+        return EventTimingScreen(chartData: chartData);
+      case 'sade-sati':
+        return SadeSatiScreen(chartData: chartData);
+      case 'career-analysis':
+        return CareerAnalysisScreen(chartData: chartData);
+      case 'sarvatobhadra':
+        return SarvatobhadraScreen(chartData: chartData);
       case 'yoga-dosha':
         return YogaDoshaScreen(chartData: chartData);
       case 'planetary-maitri':
@@ -1267,9 +1341,14 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
       'shadbala': 'Six-fold planetary strength',
       'ashtakavarga': 'Bindu transit score matrix',
       'bhava-bala': 'House strength & dignity',
+      'graha-avastha': 'Baladi, Jagratadi & Deeptadi states',
       'transit': 'Gochara over natal chart',
       'varshaphal': 'Annual Tajika solar return',
+      'event-timing': 'Favorable life-event windows',
+      'sade-sati': 'Saturn 7.5-year & Panoti tracker',
       'sudarshan-chakra': 'Triple wheel Lagna-Moon-Sun',
+      'career-analysis': 'D-10 Dashamsha vocation & themes',
+      'sarvatobhadra': '81-pada Nakshatra transit chakra',
       'jaimini': 'Atmakaraka & Karakamsa',
       'yoga-dosha': 'Auspicious yogas & doshas',
       'planetary-maitri': 'Natural & temporal friendship',

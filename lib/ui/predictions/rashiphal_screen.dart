@@ -252,15 +252,19 @@ class _RashiphalScreenState extends State<RashiphalScreen> {
             : null,
         title: Row(
           children: [
-            const Icon(
+            Icon(
               FluentIcons.sunny,
-              color: AppStyles.primaryColor,
+              color: AppStyles.accentOf(context),
               size: 24,
             ),
             const SizedBox(width: 10),
             Text(
               'Daily Rashifal',
-              style: FluentTheme.of(context).typography.title,
+              style: AppStyles.displayStyle(
+                context,
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const SizedBox(width: 8),
             Text(

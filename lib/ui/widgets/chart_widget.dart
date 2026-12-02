@@ -11,8 +11,10 @@ import '../../core/settings_state.dart';
 import '../../data/models.dart';
 import '../../logic/planetary_aspect_service.dart';
 import '../painters/aspect_painter.dart';
+import '../painters/east_indian_chart_painter.dart';
 import '../painters/north_indian_chart_painter.dart';
 import '../painters/south_indian_chart_painter.dart';
+import '../painters/western_chart_painter.dart';
 
 class ChartWidget extends ConsumerStatefulWidget {
   const ChartWidget({
@@ -442,33 +444,54 @@ class _ChartWidgetState extends ConsumerState<ChartWidget> {
             children: [
               CustomPaint(
                 size: Size(widget.size, widget.size),
-                painter: widget.style == ChartStyle.northIndian
-                    ? NorthIndianChartPainter(
-                        planetsBySign: widget.planetsBySign,
-                        ascendantSign: widget.ascendantSign,
-                        colors: colors,
-                        hoveredHouse: _hoveredHouseIndex,
-                        selectedHouse: _selectedHouseIndex,
-                        showSigns: chartSettings.showSigns,
-                        showHouseNumbers: chartSettings.showHouseNumbers,
-                        showHouses: chartSettings.showHouses,
-                        showHouseCusps: chartSettings.showHouseCusps,
-                        planetTextScale: planetTextScale,
-                        transitPlanetsBySign: widget.transitPlanetsBySign,
-                      )
-                    : SouthIndianChartPainter(
-                        planetsBySign: widget.planetsBySign,
-                        ascendantSign: widget.ascendantSign,
-                        colors: colors,
-                        hoveredHouse: _hoveredHouseIndex,
-                        selectedHouse: _selectedHouseIndex,
-                        showSigns: chartSettings.showSigns,
-                        showHouseNumbers: chartSettings.showHouseNumbers,
-                        showHouses: chartSettings.showHouses,
-                        showHouseCusps: chartSettings.showHouseCusps,
-                        planetTextScale: planetTextScale,
-                        transitPlanetsBySign: widget.transitPlanetsBySign,
-                      ),
+                painter: switch (widget.style) {
+                  ChartStyle.northIndian => NorthIndianChartPainter(
+                    planetsBySign: widget.planetsBySign,
+                    ascendantSign: widget.ascendantSign,
+                    colors: colors,
+                    hoveredHouse: _hoveredHouseIndex,
+                    selectedHouse: _selectedHouseIndex,
+                    showSigns: chartSettings.showSigns,
+                    showHouseNumbers: chartSettings.showHouseNumbers,
+                    showHouses: chartSettings.showHouses,
+                    showHouseCusps: chartSettings.showHouseCusps,
+                    planetTextScale: planetTextScale,
+                    transitPlanetsBySign: widget.transitPlanetsBySign,
+                  ),
+                  ChartStyle.southIndian => SouthIndianChartPainter(
+                    planetsBySign: widget.planetsBySign,
+                    ascendantSign: widget.ascendantSign,
+                    colors: colors,
+                    hoveredHouse: _hoveredHouseIndex,
+                    selectedHouse: _selectedHouseIndex,
+                    showSigns: chartSettings.showSigns,
+                    showHouseNumbers: chartSettings.showHouseNumbers,
+                    showHouses: chartSettings.showHouses,
+                    showHouseCusps: chartSettings.showHouseCusps,
+                    planetTextScale: planetTextScale,
+                    transitPlanetsBySign: widget.transitPlanetsBySign,
+                  ),
+                  ChartStyle.eastIndian => EastIndianChartPainter(
+                    planetsBySign: widget.planetsBySign,
+                    ascendantSign: widget.ascendantSign,
+                    colors: colors,
+                    hoveredHouse: _hoveredHouseIndex,
+                    selectedHouse: _selectedHouseIndex,
+                    showSigns: chartSettings.showSigns,
+                    showHouses: chartSettings.showHouses,
+                    planetTextScale: planetTextScale,
+                  ),
+                  ChartStyle.western => WesternChartPainter(
+                    planetsBySign: widget.planetsBySign,
+                    ascendantSign: widget.ascendantSign,
+                    colors: colors,
+                    hoveredHouse: _hoveredHouseIndex,
+                    selectedHouse: _selectedHouseIndex,
+                    showSigns: chartSettings.showSigns,
+                    showHouses: chartSettings.showHouses,
+                    planetTextScale: planetTextScale,
+                  ),
+                },
               ),
               if (widget.showAspects &&
                   widget.aspects != null &&

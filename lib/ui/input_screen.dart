@@ -10,6 +10,8 @@ import '../../core/database.dart';
 import '../../data/city_database.dart';
 import '../../data/models.dart';
 import '../ui/utils/responsive_helper.dart';
+import 'styles.dart';
+import 'widgets/celestial_widgets.dart';
 
 class InputScreen extends ConsumerStatefulWidget {
   const InputScreen({super.key, this.onSelectionMode = false});
@@ -34,12 +36,18 @@ class _InputScreenState extends ConsumerState<InputScreen> {
   List<AutoSuggestBoxItem<String>> _timezoneItems = [];
   bool _isLoadingLocation = false;
   bool _useManualCoordinates = false;
+  String _selectedProfileTag = 'Self';
 
   @override
   void initState() {
     super.initState();
+    _nameController.addListener(_onIdentityChanged);
     _latitudeController.addListener(_updateTimezoneFromCoords);
     _longitudeController.addListener(_updateTimezoneFromCoords);
+  }
+
+  void _onIdentityChanged() {
+    if (mounted) setState(() {});
   }
 
   void _updateTimezoneFromCoords() {
@@ -328,6 +336,7 @@ class _InputScreenState extends ConsumerState<InputScreen> {
 
   @override
   void dispose() {
+    _nameController.removeListener(_onIdentityChanged);
     _nameController.dispose();
     _citySearchController.dispose();
     _latitudeController.dispose();
@@ -338,9 +347,27 @@ class _InputScreenState extends ConsumerState<InputScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final step1Done = _nameController.text.trim().isNotEmpty;
+    final step3Done = _useManualCoordinates
+        ? (_latitudeController.text.trim().isNotEmpty &&
+              _longitudeController.text.trim().isNotEmpty)
+        : _selectedCity != null;
+    final accent = AppStyles.accentOf(context);
+
+    final cardPad = EdgeInsets.all(
+      ResponsiveHelper.useMobileLayout(context) ? 14 : 20,
+    );
+
     return ScaffoldPage(
       header: PageHeader(
-        title: const Text('New Chart'),
+        title: Text(
+          'New Chart',
+          style: AppStyles.displayStyle(
+            context,
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         leading: IconButton(
           icon: const Icon(FluentIcons.back),
           onPressed: () => context.pop(),
@@ -349,81 +376,157 @@ class _InputScreenState extends ConsumerState<InputScreen> {
       content: SingleChildScrollView(
         child: Padding(
           padding: ResponsiveHelper.getResponsivePadding(context),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Step 1: Personal Details
-                Card(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Live 3-step progress strip
+                    _buildStepProgressBar(
+                      context,
+                      step1Done: step1Done,
+                      step2Done: true,
+                      step3Done: step3Done,
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Step 1: Personal Details
+                    CelestialCard(
+                      padding: cardPad,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(FluentIcons.personalize, size: 20),
-                          const SizedBox(width: 8),
+                          _buildStepHeader(
+                            context,
+                            stepNumber: '01',
+                            icon: FluentIcons.personalize,
+                            title: 'Personal Details',
+                            accent: accent,
+                          ),
+                          const SizedBox(height: 18),
+                          InfoLabel(
+                            label: 'Full Name',
+                            child: TextFormBox(
+                              controller: _nameController,
+                              placeholder: 'Enter Name',
+                              prefix: const Padding(
+                                padding: EdgeInsets.only(left: 8.0),
+                                child: Icon(FluentIcons.contact),
+                              ),
+                              validator: (value) =>
+                                  value == null || value.isEmpty
+                                  ? 'Required'
+                                  : null,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
                           Text(
-                            'Personal Details',
-                            style: FluentTheme.of(context).typography.subtitle,
+                            'Profile Type (Optional)',
+                            style: FluentTheme.of(context).typography.caption,
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: ['Self', 'Partner', 'Family', 'Client']
+                                .map((tag) {
+                                  final selected = _selectedProfileTag == tag;
+                                  return HoverButton(
+                                    onPressed: () => setState(
+                                      () => _selectedProfileTag = tag,
+                                    ),
+                                    builder: (context, states) {
+                                      return Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 6,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: selected
+                                              ? accent.withValues(alpha: 0.18)
+                                              : AppStyles.elevatedSurfaceOf(
+                                                  context,
+                                                ),
+                                          borderRadius: BorderRadius.circular(
+                                            999,
+                                          ),
+                                          border: Border.all(
+                                            color: selected
+                                                ? accent
+                                                : states.isHovered
+                                                ? accent.withValues(alpha: 0.45)
+                                                : AppStyles.borderOf(context),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          tag,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: selected
+                                                ? FontWeight.w700
+                                                : FontWeight.w500,
+                                            color: selected
+                                                ? accent
+                                                : AppStyles.mutedTextOf(
+                                                    context,
+                                                  ),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  );
+                                })
+                                .toList(),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 24),
-                      InfoLabel(
-                        label: 'Full Name',
-                        child: TextFormBox(
-                          controller: _nameController,
-                          placeholder: 'Enter Name',
-                          prefix: const Padding(
-                            padding: EdgeInsets.only(left: 8.0),
-                            child: Icon(FluentIcons.contact),
-                          ),
-                          validator: (value) => value == null || value.isEmpty
-                              ? 'Required'
-                              : null,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                    ),
 
-                const SizedBox(height: 16),
+                    const SizedBox(height: 16),
 
-                // Step 2: Birth Time & Date
-                Card(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+                    // Step 2: Birth Time & Date
+                    CelestialCard(
+                      padding: cardPad,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(FluentIcons.calendar, size: 20),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Birth Date & Time',
-                            style: FluentTheme.of(context).typography.subtitle,
+                          _buildStepHeader(
+                            context,
+                            stepNumber: '02',
+                            icon: FluentIcons.calendar,
+                            title: 'Birth Date & Time',
+                            accent: accent,
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
+                          const SizedBox(height: 18),
                       if (ResponsiveHelper.useMobileLayout(context))
                         Column(
                           children: [
                             InfoLabel(
                               label: 'Date',
-                              child: DatePicker(
-                                selected: _selectedDate,
-                                onChanged: (v) =>
-                                    setState(() => _selectedDate = v),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: DatePicker(
+                                  selected: _selectedDate,
+                                  onChanged: (v) =>
+                                      setState(() => _selectedDate = v),
+                                ),
                               ),
                             ),
                             const SizedBox(height: 16),
                             InfoLabel(
                               label: 'Time',
-                              child: TimePicker(
-                                selected: _selectedTime,
-                                onChanged: (v) =>
-                                    setState(() => _selectedTime = v),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: TimePicker(
+                                  selected: _selectedTime,
+                                  onChanged: (v) =>
+                                      setState(() => _selectedTime = v),
+                                ),
                               ),
                             ),
                           ],
@@ -461,21 +564,19 @@ class _InputScreenState extends ConsumerState<InputScreen> {
                 const SizedBox(height: 16),
 
                 // Step 3: Location
-                Card(
+                CelestialCard(
+                  padding: cardPad,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          const Icon(FluentIcons.location, size: 20),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Birth Place',
-                            style: FluentTheme.of(context).typography.subtitle,
-                          ),
-                        ],
+                      _buildStepHeader(
+                        context,
+                        stepNumber: '03',
+                        icon: FluentIcons.location,
+                        title: 'Birth Place',
+                        accent: accent,
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 18),
                       // Toggle for manual coordinates
                       Checkbox(
                         checked: _useManualCoordinates,
@@ -488,7 +589,9 @@ class _InputScreenState extends ConsumerState<InputScreen> {
                             }
                           });
                         },
-                        content: const Text('Enter coordinates manually'),
+                        content: const Flexible(
+                          child: Text('Enter coordinates manually'),
+                        ),
                       ),
                       const SizedBox(height: 16),
                       if (_useManualCoordinates)
@@ -725,11 +828,17 @@ class _InputScreenState extends ConsumerState<InputScreen> {
                                           : const Row(
                                               mainAxisAlignment:
                                                   MainAxisAlignment.center,
-                                              children: [
-                                                Icon(FluentIcons.location),
-                                                SizedBox(width: 8),
-                                                Text('Use Current Location'),
-                                              ],
+                                                children: [
+                                                  Icon(FluentIcons.location),
+                                                  SizedBox(width: 8),
+                                                  Flexible(
+                                                    child: Text(
+                                                      'Use Current Location',
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
+                                                ],
                                             ),
                                     ),
                                   ),
@@ -783,31 +892,69 @@ class _InputScreenState extends ConsumerState<InputScreen> {
                       if (!_useManualCoordinates && _selectedCity != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 16),
-                          child: InfoBar(
-                            title: Text(_selectedCity!.displayName),
-                            content: Text(
-                              '${_selectedCity!.latitude.toStringAsFixed(4)}°N, ${_selectedCity!.longitude.toStringAsFixed(4)}°E',
+                          child: CelestialCard(
+                            elevated: true,
+                            accentBorder: true,
+                            padding: const EdgeInsets.all(14),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  FluentIcons.location_fill,
+                                  color: accent,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        _selectedCity!.displayName,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${_selectedCity!.latitude.toStringAsFixed(4)}°N, ${_selectedCity!.longitude.toStringAsFixed(4)}°E',
+                                        style: AppStyles.tabularStyle(
+                                          context,
+                                          fontSize: 12,
+                                          color: AppStyles.mutedTextOf(context),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
-                            severity: InfoBarSeverity.info,
                           ),
                         ),
                     ],
                   ),
                 ),
 
-                const SizedBox(height: 32),
+                const SizedBox(height: 28),
 
                 // Action
                 SizedBox(
                   height: ResponsiveHelper.useMobileLayout(context) ? 56 : 48,
                   child: FilledButton(
                     onPressed: _generateChart,
-                    child: const Text(
-                      'Generate Chart',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(FluentIcons.favorite_star, size: 16),
+                        SizedBox(width: 8),
+                        Text(
+                          'Generate Chart',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -817,6 +964,63 @@ class _InputScreenState extends ConsumerState<InputScreen> {
           ),
         ),
       ),
+      ),
+      ),
+    );
+  }
+
+  Widget _buildStepProgressBar(
+    BuildContext context, {
+    required bool step1Done,
+    required bool step2Done,
+    required bool step3Done,
+  }) {
+    return Wrap(
+      spacing: 10,
+      runSpacing: 8,
+      children: [
+        _buildStepPill(context, '1. Identity', step1Done),
+        _buildStepPill(context, '2. Birth Moment', step2Done),
+        _buildStepPill(context, '3. Birth Place', step3Done),
+      ],
+    );
+  }
+
+  Widget _buildStepPill(BuildContext context, String label, bool completed) {
+    final accent = AppStyles.accentOf(context);
+    final tone = completed ? AppStyles.beneficColor : accent;
+    return CelestialBadge(
+      label: label,
+      icon: completed ? FluentIcons.check_mark : FluentIcons.radio_bullet,
+      color: tone,
+    );
+  }
+
+  Widget _buildStepHeader(
+    BuildContext context, {
+    required String stepNumber,
+    required IconData icon,
+    required String title,
+    required Color accent,
+  }) {
+    return Row(
+      children: [
+        CelestialBadge(label: stepNumber, color: accent),
+        const SizedBox(width: 10),
+        Icon(icon, size: 18, color: accent),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            title,
+            style: AppStyles.displayStyle(
+              context,
+              fontSize: 21,
+              fontWeight: FontWeight.w700,
+            ),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
     );
   }
 }

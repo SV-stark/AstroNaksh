@@ -98,6 +98,7 @@ flutter:
   assets:
     - assets/ephe/
     - assets/data/
+    - Astronaksh.png
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

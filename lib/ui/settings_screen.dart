@@ -257,6 +257,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ],
           ),
         ),
+        const SizedBox(height: 16),
+        Card(
+          child: ToggleSwitch(
+            checked: _settings.useOledDark,
+            onChanged: (value) async {
+              setState(() => _settings.useOledDark = value);
+              await ref
+                  .read(settingsProvider.notifier)
+                  .updateChartSettings(_settings);
+            },
+            content: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('True Black (OLED) Dark Mode'),
+                Text(
+                  'Use pure black surfaces when Dark Mode is active',
+                  style: TextStyle(fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }

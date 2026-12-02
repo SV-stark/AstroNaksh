@@ -47,7 +47,7 @@ class _AstroNakshAppState extends ConsumerState<AstroNakshApp> {
           await Window.initialize();
           await Window.setEffect(
             effect: WindowEffect.acrylic,
-            color: const Color(0xCC222222),
+            color: const Color(0xCC0B0F1E),
           );
         } catch (_) {}
       }
@@ -103,7 +103,9 @@ class _AstroNakshAppState extends ConsumerState<AstroNakshApp> {
         title: 'AstroNaksh',
         themeMode: settings.themeMode,
         theme: AppStyles.lightTheme,
-        darkTheme: AppStyles.darkTheme,
+        darkTheme: settings.chartSettings.useOledDark
+            ? AppStyles.oledTheme
+            : AppStyles.darkTheme,
         routerConfig: router,
         debugShowCheckedModeBanner: false,
         localizationsDelegates: const [

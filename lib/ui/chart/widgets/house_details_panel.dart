@@ -3,6 +3,8 @@ import 'package:flutter/material.dart' as m;
 
 import '../../../core/constants.dart';
 import '../../../data/models.dart';
+import '../../styles.dart';
+import '../../widgets/celestial_widgets.dart';
 import '../chart_helpers.dart';
 
 class HouseDetailsPanel extends StatelessWidget {
@@ -11,11 +13,13 @@ class HouseDetailsPanel extends StatelessWidget {
     required this.houseIndex,
     required this.data,
     this.divisionalChart,
+    this.embedded = false,
   });
 
   final int houseIndex; // 1-12
   final CompleteChartData data;
   final DivisionalChartData? divisionalChart;
+  final bool embedded;
 
   // House Names (Bhava Names)
   static const Map<int, String> _houseNames = {
@@ -92,6 +96,7 @@ class HouseDetailsPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.of(context).size.width < 600;
     final theme = FluentTheme.of(context);
+    final accent = AppStyles.accentOf(context);
 
     // Calculate Sign and Sign Lord
     final int ascSign;
@@ -115,7 +120,6 @@ class HouseDetailsPanel extends StatelessWidget {
       final signNumber = (ascSign - 1 + houseIndex - 1) % 12 + 1;
       signName = ChartHelpers.getSignName(signNumber);
 
-      // Planets in this house
       data.baseChart.planets.forEach((planet, info) {
         final pSign = (info.longitude / 30).floor() + 1;
         final pHouse = (pSign - ascSign + 12) % 12 + 1;
@@ -124,7 +128,6 @@ class HouseDetailsPanel extends StatelessWidget {
         }
       });
 
-      // Rahu / Ketu
       final rahuSign = (data.baseChart.rahu.longitude / 30).floor() + 1;
       final rahuHouse = (rahuSign - ascSign + 12) % 12 + 1;
       if (rahuHouse == houseIndex) planets.add('Rahu');
@@ -149,19 +152,179 @@ class HouseDetailsPanel extends StatelessWidget {
       cuspPada = ((cuspLon % 13.333333) / 3.333333).floor() + 1;
     }
 
+    final headerWidget = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: AppStyles.borderOf(context)),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(FluentIcons.home, color: accent, size: 18),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'House $houseIndex • $signName',
+              style: AppStyles.displayStyle(
+                context,
+                fontSize: 21,
+                fontWeight: FontWeight.w700,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          CelestialBadge(label: 'Lord: $signLord', color: accent),
+          if (!embedded) ...[
+            const SizedBox(width: 8),
+            IconButton(
+              icon: const Icon(FluentIcons.chrome_close),
+              onPressed: () => Navigator.pop(context),
+            ),
+          ],
+        ],
+      ),
+    );
+
+    final bodyItems = <Widget>[
+      // Bhava Title Card
+      CelestialCard(
+        elevated: true,
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _houseNames[houseIndex] ?? 'Bhava $houseIndex',
+              style: theme.typography.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: accent,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Rashi: $signName • Sign Lord: $signLord',
+              style: theme.typography.caption,
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 14),
+
+      // Occupying Planets
+      Text(
+        'Planets in House',
+        style: theme.typography.bodyStrong,
+      ),
+      const SizedBox(height: 8),
+      if (planets.isEmpty)
+        CelestialCard(
+          padding: const EdgeInsets.all(12),
+          child: Text(
+            'No planets present in this house.',
+            style: theme.typography.caption?.copyWith(
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+        )
+      else
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: planets
+              .map(
+                (planet) => CelestialBadge(
+                  label: planet,
+                  icon: FluentIcons.favorite_star,
+                  color: accent,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                ),
+              )
+              .toList(),
+        ),
+      const SizedBox(height: 14),
+
+      // Cusp details (only for Rashi/D1)
+      if (divisionalChart == null && cuspDegStr.isNotEmpty) ...[
+        Text(
+          'Cusp Information',
+          style: theme.typography.bodyStrong,
+        ),
+        const SizedBox(height: 8),
+        CelestialCard(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            children: [
+              _buildInfoRow(context, 'Cusp Degree', cuspDegStr, tabular: true),
+              const SizedBox(height: 8),
+              const Divider(),
+              const SizedBox(height: 8),
+              _buildInfoRow(context, 'Nakshatra', cuspNak),
+              const SizedBox(height: 8),
+              const Divider(),
+              const SizedBox(height: 8),
+              _buildInfoRow(
+                context,
+                'Nakshatra Pada',
+                '$cuspPada',
+                tabular: true,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+      ],
+
+      // House Significations
+      Text(
+        'Significations & Karakatwas',
+        style: theme.typography.bodyStrong,
+      ),
+      const SizedBox(height: 8),
+      CelestialCard(
+        padding: const EdgeInsets.all(12),
+        child: Text(
+          _houseSignifications[houseIndex] ?? '',
+          style: theme.typography.body?.copyWith(height: 1.45),
+        ),
+      ),
+    ];
+
+    if (embedded) {
+      return CelestialCard(
+        accentBorder: true,
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            headerWidget,
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: bodyItems,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Container(
-      width: isMobile ? double.infinity : 380,
+      width: isMobile ? double.infinity : 400,
       height: isMobile
-          ? MediaQuery.of(context).size.height * 0.65
+          ? MediaQuery.of(context).size.height * 0.68
           : double.infinity,
       decoration: BoxDecoration(
-        color: theme.brightness == Brightness.dark
-            ? const Color(0xFF202020)
-            : const Color(0xFFFAFAFA),
+        color: AppStyles.surfaceOf(context),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.15),
-            blurRadius: 20,
+            color: Colors.black.withValues(alpha: 0.25),
+            blurRadius: 24,
             offset: isMobile ? const Offset(0, -5) : const Offset(-5, 0),
           ),
         ],
@@ -169,7 +332,7 @@ class HouseDetailsPanel extends StatelessWidget {
             ? const BorderRadius.vertical(top: Radius.circular(20))
             : const BorderRadius.horizontal(left: Radius.circular(20)),
         border: Border.all(
-          color: theme.resources.cardStrokeColorDefault,
+          color: AppStyles.borderOf(context),
           width: 1,
         ),
       ),
@@ -177,180 +340,11 @@ class HouseDetailsPanel extends StatelessWidget {
         backgroundColor: Colors.transparent,
         body: Column(
           children: [
-            // Drag handle / Close bar
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    color: theme.resources.dividerStrokeColorDefault,
-                  ),
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        FluentIcons.home,
-                        color: theme.accentColor,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'House $houseIndex Details',
-                        style: theme.typography.subtitle,
-                      ),
-                    ],
-                  ),
-                  IconButton(
-                    icon: const Icon(FluentIcons.chrome_close),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
-              ),
-            ),
-            // Panel Content
+            headerWidget,
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.all(16),
-                children: [
-                  // Title Card
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _houseNames[houseIndex] ?? 'Bhava $houseIndex',
-                            style: theme.typography.bodyLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: theme.accentColor,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              Text(
-                                'Sign: ',
-                                style: theme.typography.caption?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              Text(
-                                '$signName ($signLord)',
-                                style: theme.typography.body,
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Occupying Planets
-                  Text(
-                    'Planets in House',
-                    style: theme.typography.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  if (planets.isEmpty)
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Text(
-                          'No planets present in this house.',
-                          style: theme.typography.caption?.copyWith(
-                            fontStyle: FontStyle.italic,
-                          ),
-                        ),
-                      ),
-                    )
-                  else
-                    Column(
-                      children: planets.map((planet) {
-                        return Card(
-                          margin: const EdgeInsets.only(bottom: 6),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  FluentIcons.chevron_right_small,
-                                  color: theme.accentColor,
-                                  size: 12,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  planet,
-                                  style: theme.typography.body?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  const SizedBox(height: 16),
-
-                  // Cusp details (only for Rashi/D1)
-                  if (divisionalChart == null && cuspDegStr.isNotEmpty) ...[
-                    Text(
-                      'Cusp Information',
-                      style: theme.typography.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          children: [
-                            _buildInfoRow(context, 'Cusp Degree', cuspDegStr),
-                            const Divider(),
-                            _buildInfoRow(context, 'Nakshatra', cuspNak),
-                            const Divider(),
-                            _buildInfoRow(
-                              context,
-                              'Nakshatra Pada',
-                              '$cuspPada',
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-
-                  // House Significations
-                  Text(
-                    'Significations & Karakatwas',
-                    style: theme.typography.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Text(
-                        _houseSignifications[houseIndex] ?? '',
-                        style: theme.typography.body?.copyWith(height: 1.4),
-                      ),
-                    ),
-                  ),
-                ],
+                children: bodyItems,
               ),
             ),
           ],
@@ -359,7 +353,12 @@ class HouseDetailsPanel extends StatelessWidget {
     );
   }
 
-  Widget _buildInfoRow(BuildContext context, String label, String value) {
+  Widget _buildInfoRow(
+    BuildContext context,
+    String label,
+    String value, {
+    bool tabular = false,
+  }) {
     final theme = FluentTheme.of(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -372,7 +371,9 @@ class HouseDetailsPanel extends StatelessWidget {
         ),
         Text(
           value,
-          style: theme.typography.body?.copyWith(fontWeight: FontWeight.w600),
+          style: tabular
+              ? AppStyles.tabularStyle(context, fontWeight: FontWeight.w600)
+              : theme.typography.body?.copyWith(fontWeight: FontWeight.w600),
         ),
       ],
     );

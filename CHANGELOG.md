@@ -2,7 +2,24 @@
 
 All notable changes to AstroNaksh are documented in this file.
 
-## [Unreleased] - 2026-11-17
+## [Unreleased] - 2026-12-02
+
+### ✨ Celestial Manuscript UI Redesign (Phases 1–4)
+- **Design System & Typography (`AppStyles`, `CelestialWidgets`)**:
+  - Introduced the **Celestial Manuscript** palette (Midnight Indigo dark, Warm Ivory Manuscript light, True Black OLED, Champagne Gold `#E6C27A`, Burnished Bronze `#9A6B16` for WCAG AA light-mode contrast), 7-shade HSL `AccentColor` swatches, `Cormorant Garamond` display headings paired with `Outfit` UI copy and tabular numerals, and reusable `CelestialCard`, `CelestialBadge`, `CelestialSectionHeader`, and `CelestialShimmer` primitives.
+  - Wired `useOledDark` through `ChartCustomization`, `main.dart`, and `SettingsScreen` (`True Black (OLED) Dark Mode` toggle).
+- **Branded Splash & Personalized Home (`LoadingScreen`, `PanchangDailyWidget`, `HomeScreen`)**:
+  - Added a radial midnight-indigo splash screen with a rotating 12-division gold mandala ring and bundled `Astronaksh.png` crest.
+  - Upgraded `Today's Sky` with a custom-painted lunar phase disc (`_MoonPhasePainter`), Paksha badge, sunrise/sunset strip, and shimmer loading placeholders.
+  - Redesigned `HomeScreen` with a responsive `Today's Sky` + `My Chart` hero, primary chart pinning (`SharedPreferences`), 2-tier **Daily Essentials** & collapsible **Pro Jyotish Lab** launcher, and a famous sample charts showcase.
+- **Chart Studio & 4-Pillar Navigation (`ChartScreen`, `D1Tab`, `HouseDetailsPanel`, `ProLabHubTab`)**:
+  - Consolidated `ChartScreen` into 4 pillars (**Chart**, **Timing**, **Insights**, **Pro Lab**), personalized the header with the chart owner's name, added `ProLabHubTab` surfacing all 18 analysis modules, and added a docked 5-tab mobile bottom navigation bar.
+  - Upgraded `D1Tab` with a Big-3 summary strip, double-framed manuscript chart container, and a desktop (`>= 960px`) split-pane live `HouseDetailsPanel` inspector with `H1`–`H12` quick pills (while keeping `PlanetaryTimeline` mobile-safe and preserving all chart painter goldens).
+  - Fixed two live `ChartScreen` Analysis navigation bugs (`_showAnalysisDialog` passing `destination.key` instead of `destination.title`, and `'bhava-bala'`/`'bhava_bala'` key matching).
+- **Guided Birth Input & Shareable Cosmic Identity Card (`InputScreen`, `CelestialShareCard`)**:
+  - Streamlined `InputScreen` into a centered 3-step guided flow (`1. Identity`, `2. Birth Moment`, `3. Birth Place`) with live step-completion badges, optional Profile Type pills, and mobile-safe pickers.
+  - Added `CelestialShareCard` and `showCelestialShareCardDialog` for 1-tap PNG sharing of a branded 4:5 Big-3 & Mahadasha Cosmic Identity Card from `ChartScreen`.
+- **UI & Golden Verification**: Added `styles_and_celestial_widgets_test.dart`, `phase2_home_and_splash_test.dart`, `phase3_chart_studio_test.dart`, and `phase4_input_and_share_card_test.dart` (20/20 UI & golden tests passing, 0 `flutter analyze` issues).
 
 ### 🌟 Advanced Jyotish Engine Upgrade (v2.20.8 Integration)
 - **Synchronized Jyotish Core**: Force-copied and integrated 153 calculation engine files from `jyotish-flutter-library-fork` v2.20.8, including modular calculation components (`widgets.dart`, `chart_svg_renderer.dart`, `ephemeris_models.dart`, and `ephemeris_cache.dart`).

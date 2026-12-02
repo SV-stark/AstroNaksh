@@ -1,8 +1,9 @@
 // ignore_for_file: avoid_slow_async_io, unawaited_futures, deprecated_member_use, sort_constructors_first, implementation_imports
 import 'package:fluent_ui/fluent_ui.dart' hide Colors, FontWeight;
-import 'package:flutter/material.dart' show Colors, FontWeight;
+import 'package:flutter/material.dart' show FontWeight;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/database.dart';
 import '../data/models.dart';
@@ -10,6 +11,7 @@ import '../data/sample_charts.dart';
 import '../ui/utils/responsive_helper.dart';
 import 'horary/horary_input_screen.dart';
 import 'styles.dart';
+import 'widgets/celestial_widgets.dart';
 import 'widgets/panchang_daily_widget.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -20,15 +22,22 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
+  static const String _primaryChartPrefKey = 'primary_chart_id';
+
   List<Chart> _charts = [];
   List<Chart> _filteredCharts = [];
+  int? _primaryChartId;
+  bool? _proLabExpandedOverride;
   final TextEditingController _searchController = TextEditingController();
   bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadCharts());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadPrimaryChartId();
+      _loadCharts();
+    });
     _searchController.addListener(_onSearchChanged);
   }
 
@@ -38,53 +47,98 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.dispose();
   }
 
+  Future<void> _loadPrimaryChartId() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final id = prefs.getInt(_primaryChartPrefKey);
+      if (mounted) {
+        setState(() => _primaryChartId = id);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _togglePrimaryChart(Chart chart) async {
+    final nextId = _primaryChartId == chart.id ? null : chart.id;
+    setState(() => _primaryChartId = nextId);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (nextId == null) {
+        await prefs.remove(_primaryChartPrefKey);
+      } else {
+        await prefs.setInt(_primaryChartPrefKey, nextId);
+      }
+    } catch (_) {}
+  }
+
+  Chart? get _primaryChart {
+    if (_charts.isEmpty) return null;
+    if (_primaryChartId != null) {
+      for (final chart in _charts) {
+        if (chart.id == _primaryChartId) return chart;
+      }
+    }
+    return _charts.first;
+  }
+
   Future<void> _loadCharts() async {
     setState(() => _isLoading = true);
     try {
       final db = ref.read(databaseProvider);
       final charts = await db.select(db.charts).get();
-      debugPrint('DEBUG: Loaded ${charts.length} charts from database');
+      if (!mounted) return;
       setState(() {
         _charts = charts;
-        _filteredCharts = charts;
+        _filteredCharts = _filterList(charts, _searchController.text);
         _isLoading = false;
       });
     } catch (e) {
-      debugPrint('DEBUG ERROR loading charts: $e');
+      if (!mounted) return;
       setState(() {
         _charts = [];
         _filteredCharts = [];
         _isLoading = false;
       });
-      if (mounted) {
-        displayInfoBar(
-          context,
-          builder: (context, close) => InfoBar(
-            title: const Text('Error Loading Charts'),
-            content: Text('Failed to load saved charts: $e'),
-            severity: InfoBarSeverity.error,
-            onClose: close,
-          ),
-        );
-      }
+      displayInfoBar(
+        context,
+        builder: (context, close) => InfoBar(
+          title: const Text('Error Loading Charts'),
+          content: Text('Failed to load saved charts: $e'),
+          severity: InfoBarSeverity.error,
+          onClose: close,
+        ),
+      );
     }
   }
 
+  List<Chart> _filterList(List<Chart> source, String queryText) {
+    final query = queryText.trim().toLowerCase();
+    if (query.isEmpty) return source;
+    return source.where((chart) {
+      final name = (chart.name ?? '').toLowerCase();
+      final place = (chart.locationName ?? '').toLowerCase();
+      return name.contains(query) || place.contains(query);
+    }).toList();
+  }
+
   void _onSearchChanged() {
-    final query = _searchController.text.toLowerCase();
     setState(() {
-      _filteredCharts = _charts.where((chart) {
-        final name = (chart.name ?? '').toLowerCase();
-        return name.contains(query);
-      }).toList();
+      _filteredCharts = _filterList(_charts, _searchController.text);
     });
+  }
+
+  String _greeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good Morning';
+    if (hour < 17) return 'Good Afternoon';
+    return 'Good Evening';
   }
 
   String _formatDateTime(String? dateTimeStr) {
     if (dateTimeStr == null) return '';
     try {
       final dt = DateTime.parse(dateTimeStr);
-      return '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year} ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+      return '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year} '
+          '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
     } catch (e) {
       return dateTimeStr;
     }
@@ -119,6 +173,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     try {
       final db = ref.read(databaseProvider);
       await (db.delete(db.charts)..where((t) => t.id.equals(chart.id))).go();
+      if (_primaryChartId == chart.id) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove(_primaryChartPrefKey);
+        if (mounted) setState(() => _primaryChartId = null);
+      }
       await _loadCharts();
       if (!mounted) return;
       displayInfoBar(
@@ -171,187 +230,152 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
+  Future<void> _openNewChartFlow() async {
+    await context.push('/input');
+    _loadCharts();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isMobile = ResponsiveHelper.useMobileLayout(context);
+    final isWideDesktop = screenWidth >= 960;
+    final horizontalPad = isMobile ? 16.0 : 24.0;
+    final isProLabExpanded = _proLabExpandedOverride ?? (screenWidth >= 900);
+
     return PopScope(
       canPop: true,
-      onPopInvoked: (didPop) {
-        if (didPop) return;
-      },
       child: ScaffoldPage(
         header: PageHeader(
-          title: const Text('AstroNaksh'),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'AstroNaksh',
+                style: AppStyles.displayStyle(
+                  context,
+                  fontSize: isMobile ? 24 : 28,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                '${_greeting()} • Cosmic Overview',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppStyles.mutedTextOf(context),
+                ),
+              ),
+            ],
+          ),
           commandBar: CommandBar(
             overflowBehavior: CommandBarOverflowBehavior.dynamicOverflow,
             primaryItems: [
               CommandBarButton(
                 icon: const Icon(FluentIcons.add),
                 label: const Text('New Chart'),
-                onPressed: () async {
-                  await context.push('/input');
-                  _loadCharts();
-                },
+                onPressed: _openNewChartFlow,
               ),
             ],
             secondaryItems: [
               CommandBarButton(
                 icon: const Icon(FluentIcons.settings),
                 label: const Text('Settings'),
-                onPressed: () {
-                  context.push('/settings');
-                },
+                onPressed: () => context.push('/settings'),
               ),
             ],
           ),
         ),
         content: CustomScrollView(
           slivers: [
-            // Today's Sky Dashboard Widget
+            // Top Hero Section: Today's Sky + My Chart / Onboarding
             SliverPadding(
               padding: EdgeInsets.fromLTRB(
-                ResponsiveHelper.useMobileLayout(context) ? 16 : 24,
-                24,
-                ResponsiveHelper.useMobileLayout(context) ? 16 : 24,
+                horizontalPad,
+                16,
+                horizontalPad,
                 8,
               ),
-              sliver: const SliverToBoxAdapter(child: PanchangDailyWidget()),
+              sliver: SliverToBoxAdapter(
+                child: isWideDesktop
+                    ? IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: PanchangDailyWidget(
+                                onExplorePanchang: () =>
+                                    context.push('/panchang'),
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              flex: 2,
+                              child: _buildPrimaryChartHero(context),
+                            ),
+                          ],
+                        ),
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          PanchangDailyWidget(
+                            onExplorePanchang: () => context.push('/panchang'),
+                          ),
+                          const SizedBox(height: 12),
+                          _buildPrimaryChartHero(context),
+                        ],
+                      ),
+              ),
             ),
 
-            // Dashboard Quick Actions
+            // Tier 1: Daily Essentials
             SliverPadding(
-              padding: ResponsiveHelper.getResponsivePadding(context),
+              padding: EdgeInsets.fromLTRB(
+                horizontalPad,
+                20,
+                horizontalPad,
+                0,
+              ),
               sliver: SliverToBoxAdapter(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Quick Actions',
-                      style: FluentTheme.of(context).typography.subtitle,
+                    const CelestialSectionHeader(
+                      title: 'Daily Essentials',
+                      subtitle: 'Core horoscopes, matching, and daily guidance',
                     ),
-                    const SizedBox(height: 16),
-                    HoverButton(
-                      onPressed: () async {
-                        await context.push('/input');
-                        _loadCharts();
-                      },
-                      builder: (context, states) {
-                        return Card(
-                          padding: EdgeInsets.zero,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  AppStyles.primaryColor,
-                                  AppStyles.primaryColor.withValues(alpha: 0.7),
-                                ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 20,
-                              horizontal: 20,
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.15),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(
-                                    FluentIcons.add,
-                                    color: Colors.black,
-                                    size: 24,
-                                  ),
-                                ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      const Text(
-                                        'Create New Chart',
-                                        style: TextStyle(
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.black87,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        'Calculate birth data and explore detailed horoscopes',
-                                        style: TextStyle(
-                                          color: Colors.black.withValues(
-                                            alpha: 0.7,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const Icon(
-                                  FluentIcons.chevron_right,
-                                  color: Colors.black87,
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    GridView.count(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      crossAxisCount: ResponsiveHelper.useMobileLayout(context)
-                          ? 1
-                          : 3,
-                      mainAxisSpacing: ResponsiveHelper.useMobileLayout(context)
-                          ? 16
-                          : 12,
-                      crossAxisSpacing:
-                          ResponsiveHelper.useMobileLayout(context) ? 16 : 12,
-                      // Sizing the tiles from the actual available width keeps
-                      // the icon + title + chevron row inside its cell; the old
-                      // fixed aspect ratio overflowed on narrow windows.
-                      childAspectRatio: _quickActionAspectRatio(context),
-                      children: [
-                        _buildQuickAction(
+                    const SizedBox(height: 14),
+                    _buildActionGrid(
+                      context,
+                      actions: [
+                        _QuickActionItem(
                           icon: FluentIcons.sunny,
                           title: 'Daily Rashifal',
                           subtitle: 'Daily sign horoscope',
-                          color: AppStyles.primaryColor,
-                          onTap: () {
-                            context.push('/rashiphal');
-                          },
+                          color: AppStyles.accentOf(context),
+                          onTap: () => context.push('/rashiphal'),
                         ),
-                        _buildQuickAction(
+                        _QuickActionItem(
                           icon: FluentIcons.heart_fill,
-                          title: 'Compare',
-                          subtitle: 'Chart compatibility',
-                          color: Colors.purple,
-                          onTap: () {
-                            context.push('/comparison');
-                          },
+                          title: 'Match & Compare',
+                          subtitle: 'Ashtakoot & compatibility',
+                          color: AppStyles.lavenderTone,
+                          onTap: () => context.push('/comparison'),
                         ),
-                        _buildQuickAction(
+                        _QuickActionItem(
                           icon: FluentIcons.calendar,
-                          title: 'Panchang',
-                          subtitle: 'Daily almanac',
-                          color: Colors.orange,
-                          onTap: () {
-                            context.push('/panchang');
-                          },
+                          title: "Today's Panchang",
+                          subtitle: 'Tithi, Muhurta & Hora',
+                          color: AppStyles.warningColor,
+                          onTap: () => context.push('/panchang'),
                         ),
-                        _buildQuickAction(
+                        _QuickActionItem(
                           icon: FluentIcons.chat,
-                          title: 'Horary (Prashna)',
-                          subtitle: 'Ask a question',
-                          color: Colors.teal,
+                          title: 'Ask a Question',
+                          subtitle: 'Horary (Prashna)',
+                          color: AppStyles.beneficColor,
                           onTap: () {
                             Navigator.push(
                               context,
@@ -361,75 +385,129 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             );
                           },
                         ),
-                        _buildQuickAction(
-                          icon: FluentIcons.diamond,
-                          title: 'Muhurta Finder',
-                          subtitle: 'Auspicious times',
-                          color: Colors.blue,
-                          onTap: () {
-                            context.push('/muhurta');
-                          },
-                        ),
-                        _buildQuickAction(
-                          icon: FluentIcons.clock,
-                          title: 'Vedic Clock',
-                          subtitle: 'Ghati & Vighati',
-                          color: Colors.indigo,
-                          onTap: () {
-                            context.push('/vedic-clock');
-                          },
-                        ),
-                        _buildQuickAction(
-                          icon: FluentIcons.action_center,
-                          title: 'KP 1-249 Prashna',
-                          subtitle: 'Instant Horary Assistant',
-                          color: Colors.deepPurple,
-                          onTap: () {
-                            context.push('/kp-prashna');
-                          },
-                        ),
-                        _buildQuickAction(
-                          icon: FluentIcons.contrast,
-                          title: 'Eclipse Prediction',
-                          subtitle: 'Solar & lunar eclipses',
-                          color: Colors.red,
-                          onTap: () {
-                            context.push('/eclipses');
-                          },
-                        ),
                       ],
                     ),
                   ],
                 ),
               ),
             ),
+
+            // Tier 2: Collapsible Pro Jyotish Lab
             SliverPadding(
-              padding: EdgeInsets.symmetric(
-                horizontal: ResponsiveHelper.useMobileLayout(context)
-                    ? 16.0
-                    : 24.0,
+              padding: EdgeInsets.fromLTRB(
+                horizontalPad,
+                20,
+                horizontalPad,
+                0,
               ),
               sliver: SliverToBoxAdapter(
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    HoverButton(
+                      onPressed: () {
+                        setState(() {
+                          _proLabExpandedOverride = !isProLabExpanded;
+                        });
+                      },
+                      builder: (context, states) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: CelestialSectionHeader(
+                                  title: 'Pro Jyotish Lab',
+                                  subtitle:
+                                      'Electional Muhurta, KP 1-249 & Astronomical Tools',
+                                  trailing: CelestialBadge(
+                                    label: isProLabExpanded
+                                        ? 'Hide Tools'
+                                        : '4 Tools',
+                                    icon: isProLabExpanded
+                                        ? FluentIcons.chevron_up
+                                        : FluentIcons.chevron_down,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                    if (isProLabExpanded) ...[
+                      const SizedBox(height: 12),
+                      _buildActionGrid(
+                        context,
+                        actions: [
+                          _QuickActionItem(
+                            icon: FluentIcons.diamond,
+                            title: 'Muhurta Finder',
+                            subtitle: 'Auspicious windows',
+                            color: AppStyles.neutralColor,
+                            onTap: () => context.push('/muhurta'),
+                          ),
+                          _QuickActionItem(
+                            icon: FluentIcons.clock,
+                            title: 'Vedic Clock',
+                            subtitle: 'Ghati & Vighati',
+                            color: AppStyles.lavenderTone,
+                            onTap: () => context.push('/vedic-clock'),
+                          ),
+                          _QuickActionItem(
+                            icon: FluentIcons.action_center,
+                            title: 'KP 1-249 Prashna',
+                            subtitle: 'Instant horary assistant',
+                            color: AppStyles.accentOf(context),
+                            onTap: () => context.push('/kp-prashna'),
+                          ),
+                          _QuickActionItem(
+                            icon: FluentIcons.contrast,
+                            title: 'Eclipse Predictor',
+                            subtitle: 'Solar & lunar eclipses',
+                            color: AppStyles.maleficColor,
+                            onTap: () => context.push('/eclipses'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+
+            // Saved Charts Header + Search
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                horizontalPad,
+                24,
+                horizontalPad,
+                12,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
-                      'Recent Charts',
-                      style: FluentTheme.of(context).typography.subtitle,
+                      'Saved Charts',
+                      style: AppStyles.displayStyle(
+                        context,
+                        fontSize: 23,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                    const Spacer(),
                     SizedBox(
-                      width: ResponsiveHelper.useMobileLayout(context)
-                          ? 200
-                          : 250,
-                      height: ResponsiveHelper.useMobileLayout(context)
-                          ? 44
-                          : 36,
+                      width: isMobile ? 210 : 260,
+                      height: isMobile ? 40 : 36,
                       child: TextBox(
                         controller: _searchController,
-                        placeholder: 'Search...',
+                        placeholder: 'Search by name or city...',
                         prefix: const Padding(
-                          padding: EdgeInsets.only(left: 8.0),
-                          child: Icon(FluentIcons.search),
+                          padding: EdgeInsets.only(left: 10.0),
+                          child: Icon(FluentIcons.search, size: 14),
                         ),
                       ),
                     ),
@@ -437,174 +515,43 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
             ),
-            const SliverToBoxAdapter(child: SizedBox(height: 16)),
+
+            // Saved Charts Body
             if (_isLoading)
-              const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.only(top: 100),
-                  child: Center(child: ProgressRing()),
+              SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+                sliver: const SliverToBoxAdapter(
+                  child: Column(
+                    children: [
+                      CelestialShimmer(height: 68, borderRadius: 12),
+                      SizedBox(height: 10),
+                      CelestialShimmer(height: 68, borderRadius: 12),
+                      SizedBox(height: 10),
+                      CelestialShimmer(height: 68, borderRadius: 12),
+                    ],
+                  ),
                 ),
               )
+            else if (_filteredCharts.isEmpty)
+              SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+                sliver: SliverToBoxAdapter(child: _buildEmptyCharts(context)),
+              )
             else
-              _filteredCharts.isEmpty
-                  ? SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 100),
-                        child: Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                FluentIcons.contact_list,
-                                size: 64,
-                                color: Colors.grey.withAlpha(128),
-                              ),
-                              const SizedBox(height: 24),
-                              Text(
-                                'No saved charts yet',
-                                style: FluentTheme.of(context).typography.title,
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Create your first chart to get started',
-                                style: TextStyle(
-                                  color: Colors.grey.withAlpha(150),
-                                ),
-                              ),
-                              const SizedBox(height: 24),
-                              FilledButton(
-                                onPressed: () async {
-                                  await context.push('/input');
-                                  _loadCharts();
-                                },
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(FluentIcons.add),
-                                    SizedBox(width: 8),
-                                    Text('Create New Chart'),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 48),
-                              Text(
-                                'Or explore famous charts:',
-                                style: FluentTheme.of(
-                                  context,
-                                ).typography.subtitle,
-                              ),
-                              const SizedBox(height: 16),
-                              SizedBox(
-                                width: 400,
-                                child: Column(
-                                  children: SampleCharts.samples
-                                      .map(
-                                        (sample) => Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            vertical: 4.0,
-                                          ),
-                                          child: Card(
-                                            padding: EdgeInsets.zero,
-                                            child: ListTile.selectable(
-                                              leading: const Padding(
-                                                padding: EdgeInsets.all(8.0),
-                                                child: Icon(
-                                                  FluentIcons.contact_info,
-                                                  color: AppStyles.primaryColor,
-                                                ),
-                                              ),
-                                              title: Text(
-                                                sample.name,
-                                                style: const TextStyle(
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
-                                              subtitle: Text(sample.place),
-                                              onPressed: () {
-                                                context.push(
-                                                  '/chart',
-                                                  extra: sample,
-                                                );
-                                              },
-                                            ),
-                                          ),
-                                        ),
-                                      )
-                                      .toList(),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    )
-                  : SliverPadding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: ResponsiveHelper.useMobileLayout(context)
-                            ? 16.0
-                            : 24.0,
-                      ),
-                      sliver: SliverList.builder(
-                        itemCount: _filteredCharts.length,
-                        itemBuilder: (context, index) {
-                          final chart = _filteredCharts[index];
-                          final isMobile = ResponsiveHelper.useMobileLayout(
-                            context,
-                          );
-                          return Padding(
-                            padding: EdgeInsets.symmetric(
-                              vertical: isMobile ? 8 : 4,
-                            ),
-                            child: Card(
-                              padding: EdgeInsets.zero,
-                              child: ListTile.selectable(
-                                onPressed: () => _openChart(chart),
-                                leading: Container(
-                                  width: isMobile ? 48 : 40,
-                                  height: isMobile ? 48 : 40,
-                                  margin: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: AppStyles.primaryColor.withAlpha(25),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    FluentIcons.contact,
-                                    color: AppStyles.primaryColor,
-                                    size: isMobile ? 24 : 20,
-                                  ),
-                                ),
-                                title: Text(
-                                  chart.name ?? 'Unknown',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: isMobile ? 16 : 14,
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  '${_formatDateTime(chart.birthTime)}'
-                                  '${chart.locationName != null ? ' • ${chart.locationName}' : ''}',
-                                  style: TextStyle(
-                                    fontSize: isMobile ? 13 : 12,
-                                  ),
-                                ),
-                                trailing: SizedBox(
-                                  width: isMobile ? 48 : 40,
-                                  height: isMobile ? 48 : 40,
-                                  child: IconButton(
-                                    icon: Icon(
-                                      FluentIcons.delete,
-                                      color: Colors.red,
-                                      size: isMobile ? 24 : 16,
-                                    ),
-                                    onPressed: () => _confirmDeleteChart(chart),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
+              SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+                sliver: SliverList.builder(
+                  itemCount: _filteredCharts.length,
+                  itemBuilder: (context, index) {
+                    final chart = _filteredCharts[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _buildSavedChartRow(context, chart, isMobile),
+                    );
+                  },
+                ),
+              ),
+
             const SliverToBoxAdapter(child: SizedBox(height: 32)),
           ],
         ),
@@ -612,82 +559,518 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  /// Width/height ratio for one quick-action tile.
-  double _quickActionAspectRatio(BuildContext context) {
-    final isMobile = ResponsiveHelper.useMobileLayout(context);
-    final crossAxisCount = isMobile ? 1 : 3;
-    final tileWidth =
-        (MediaQuery.sizeOf(context).width -
-            (isMobile ? 32 : 48) - // horizontal page padding
-            12 * (crossAxisCount - 1)) / // inter-tile spacing
-        crossAxisCount;
-    // Tiles must be wide enough for a 40px icon, 8px gap, two text columns and
-    // a 16px chevron; height stays at the 56px content height.
-    final usable = tileWidth.isFinite && tileWidth > 0 ? tileWidth : 320.0;
-    return (usable / 56).clamp(1.0, 12.0);
-  }
+  Widget _buildPrimaryChartHero(BuildContext context) {
+    final chart = _primaryChart;
+    final accent = AppStyles.accentOf(context);
 
-  Widget _buildQuickAction({
-    Key? key,
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    final isMobile = ResponsiveHelper.useMobileLayout(context);
-    return Card(
-      key: key,
-      padding: EdgeInsets.all(isMobile ? 12 : 8),
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: Row(
+    if (chart == null) {
+      return CelestialCard(
+        accentBorder: true,
+        borderRadius: 16,
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Container(
-              width: isMobile ? 48 : 40,
-              height: isMobile ? 48 : 40,
-              decoration: BoxDecoration(
-                color: color.withAlpha(25),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(icon, color: color, size: isMobile ? 24 : 20),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CelestialBadge(
+                  label: 'GET STARTED',
+                  icon: FluentIcons.favorite_star,
+                  color: accent,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Begin Your Celestial Journey',
+                  style: AppStyles.displayStyle(
+                    context,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Generate your Vedic birth chart, Dashas, and personalized daily guidance in seconds.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppStyles.mutedTextOf(context),
+                    height: 1.4,
+                  ),
+                ),
+              ],
             ),
-            SizedBox(width: isMobile ? 12 : 8),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: _openNewChartFlow,
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: isMobile ? 14 : 13,
-                    ),
-                  ),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: isMobile ? 12 : 11,
-                      color: Colors.grey.withAlpha(150),
-                    ),
-                  ),
+                  Icon(FluentIcons.add, size: 14),
+                  SizedBox(width: 8),
+                  Text('Create Your Kundli'),
                 ],
               ),
             ),
-            Icon(
-              FluentIcons.chevron_right,
-              color: Colors.grey.withAlpha(180),
-              size: isMobile ? 20 : 16,
-            ),
           ],
         ),
+      );
+    }
+
+    final displayName = chart.name?.trim().isNotEmpty == true
+        ? chart.name!.trim()
+        : 'Unnamed Chart';
+
+    return CelestialCard(
+      accentBorder: true,
+      borderRadius: 16,
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  CelestialBadge(
+                    label: 'MY CHART',
+                    icon: FluentIcons.favorite_star_fill,
+                    color: accent,
+                  ),
+                  const Spacer(),
+                  Icon(FluentIcons.contact_card, size: 18, color: accent),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                displayName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppStyles.displayStyle(
+                  context,
+                  fontSize: 25,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                _formatDateTime(chart.birthTime),
+                style: AppStyles.tabularStyle(
+                  context,
+                  fontSize: 13,
+                  color: AppStyles.mutedTextOf(context),
+                ),
+              ),
+              if (chart.locationName != null &&
+                  chart.locationName!.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  chart.locationName!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: AppStyles.mutedTextOf(context),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              FilledButton(
+                onPressed: () => _openChart(chart),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Open Kundli'),
+                    SizedBox(width: 6),
+                    Icon(FluentIcons.chevron_right, size: 12),
+                  ],
+                ),
+              ),
+              Button(onPressed: _openNewChartFlow, child: const Text('New Chart')),
+            ],
+          ),
+        ],
       ),
     );
   }
+
+  Widget _buildActionGrid(
+    BuildContext context, {
+    required List<_QuickActionItem> actions,
+  }) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final columns = width >= 1000
+            ? 4
+            : width >= 520
+            ? 2
+            : 1;
+        const spacing = 12.0;
+        final itemWidth = (width - spacing * (columns - 1)) / columns;
+
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: [
+            for (final item in actions)
+              SizedBox(
+                width: itemWidth,
+                child: _buildQuickActionTile(context, item),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildQuickActionTile(BuildContext context, _QuickActionItem item) {
+    return CelestialCard(
+      onPressed: item.onTap,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: item.color.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: item.color.withValues(alpha: 0.3),
+                width: 1,
+              ),
+            ),
+            child: Icon(item.icon, color: item.color, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  item.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  item.subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppStyles.mutedTextOf(context),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Icon(
+            FluentIcons.chevron_right,
+            color: AppStyles.mutedTextOf(context),
+            size: 14,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyCharts(BuildContext context) {
+    final isSearch = _searchController.text.trim().isNotEmpty;
+    if (isSearch) {
+      return CelestialCard(
+        padding: const EdgeInsets.all(24),
+        child: Center(
+          child: Text(
+            'No saved charts match "${_searchController.text.trim()}".',
+            style: TextStyle(color: AppStyles.mutedTextOf(context)),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CelestialCard(
+          padding: const EdgeInsets.all(20),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: AppStyles.accentOf(context).withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  FluentIcons.contact_list,
+                  color: AppStyles.accentOf(context),
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'No saved charts yet',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Create your own birth chart or explore a sample chart below.',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: AppStyles.mutedTextOf(context),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              FilledButton(
+                onPressed: _openNewChartFlow,
+                child: const Text('New Chart'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        const CelestialSectionHeader(
+          title: 'Explore Famous Charts',
+          subtitle: 'One-tap interactive Vedic charts to preview',
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            final columns = width >= 900
+                ? 3
+                : width >= 540
+                ? 2
+                : 1;
+            const spacing = 12.0;
+            final cardWidth = (width - spacing * (columns - 1)) / columns;
+
+            return Wrap(
+              spacing: spacing,
+              runSpacing: spacing,
+              children: SampleCharts.samples.map((sample) {
+                final initial = sample.name.isNotEmpty
+                    ? sample.name[0].toUpperCase()
+                    : 'C';
+                return SizedBox(
+                  width: cardWidth,
+                  child: CelestialCard(
+                    onPressed: () => context.push('/chart', extra: sample),
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: AppStyles.accentOf(
+                              context,
+                            ).withValues(alpha: 0.14),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppStyles.accentOf(
+                                context,
+                              ).withValues(alpha: 0.35),
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            initial,
+                            style: AppStyles.displayStyle(
+                              context,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              color: AppStyles.accentOf(context),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                sample.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                sample.place,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppStyles.mutedTextOf(context),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          FluentIcons.chevron_right,
+                          size: 14,
+                          color: AppStyles.mutedTextOf(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSavedChartRow(BuildContext context, Chart chart, bool isMobile) {
+    final name = chart.name?.trim().isNotEmpty == true
+        ? chart.name!.trim()
+        : 'Unknown';
+    final initial = name[0].toUpperCase();
+    final isPrimary = _primaryChart?.id == chart.id;
+    final accent = AppStyles.accentOf(context);
+
+    return CelestialCard(
+      onPressed: () => _openChart(chart),
+      accentBorder: isPrimary,
+      padding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 12 : 16,
+        vertical: isMobile ? 12 : 10,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: isMobile ? 44 : 40,
+            height: isMobile ? 44 : 40,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.14),
+              shape: BoxShape.circle,
+              border: Border.all(color: accent.withValues(alpha: 0.32)),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              initial,
+              style: AppStyles.displayStyle(
+                context,
+                fontSize: 19,
+                fontWeight: FontWeight.w700,
+                color: accent,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: isMobile ? 15 : 14,
+                        ),
+                      ),
+                    ),
+                    if (isPrimary) ...[
+                      const SizedBox(width: 8),
+                      CelestialBadge(label: 'Primary', color: accent),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${_formatDateTime(chart.birthTime)}'
+                  '${chart.locationName != null && chart.locationName!.isNotEmpty ? ' • ${chart.locationName}' : ''}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyles.tabularStyle(
+                    context,
+                    fontSize: isMobile ? 12.5 : 12,
+                    color: AppStyles.mutedTextOf(context),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Tooltip(
+            message: isPrimary ? 'Pinned as Primary' : 'Pin as Primary Chart',
+            child: IconButton(
+              icon: Icon(
+                isPrimary
+                    ? FluentIcons.favorite_star_fill
+                    : FluentIcons.favorite_star,
+                color: isPrimary ? accent : AppStyles.mutedTextOf(context),
+                size: isMobile ? 20 : 16,
+              ),
+              onPressed: () => _togglePrimaryChart(chart),
+            ),
+          ),
+          Tooltip(
+            message: 'Delete Chart',
+            child: IconButton(
+              icon: Icon(
+                FluentIcons.delete,
+                color: AppStyles.maleficColor,
+                size: isMobile ? 20 : 16,
+              ),
+              onPressed: () => _confirmDeleteChart(chart),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickActionItem {
+  const _QuickActionItem({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.color,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color color;
+  final VoidCallback onTap;
 }

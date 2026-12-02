@@ -21,6 +21,8 @@ class ChartCustomization {
       orElse: () => ChartStyle.northIndian,
     );
 
+    settings.useOledDark = _readBool(json['useOledDark'], fallback: false);
+
     settings.colorScheme = ColorScheme.values.firstWhere(
       (e) => e.toString() == json['colorScheme'],
       orElse: () => ColorScheme.classic,
@@ -249,6 +251,7 @@ class ChartCustomization {
   }
 
   // Chart Style Settings
+  bool useOledDark = false;
   ChartStyle chartStyle = ChartStyle.northIndian;
   ColorScheme colorScheme = ColorScheme.classic;
   bool showHouses = true;
@@ -334,6 +337,7 @@ class ChartCustomization {
   /// Convert to JSON
   Map<String, dynamic> toJson() {
     return {
+      'useOledDark': useOledDark,
       'chartStyle': chartStyle.toString(),
       'colorScheme': colorScheme.toString(),
       'showHouses': showHouses,
@@ -389,6 +393,7 @@ class ChartCustomization {
 
   /// Reset to defaults
   void resetToDefaults() {
+    useOledDark = false;
     chartStyle = ChartStyle.northIndian;
     colorScheme = ColorScheme.classic;
     showHouses = true;
@@ -441,6 +446,7 @@ class ChartCustomization {
   }
 
   ChartCustomization copyWith({
+    bool? useOledDark,
     ChartStyle? chartStyle,
     ColorScheme? colorScheme,
     bool? showHouses,
@@ -493,6 +499,7 @@ class ChartCustomization {
     String? webdavPassword,
   }) {
     final result = ChartCustomization();
+    result.useOledDark = useOledDark ?? this.useOledDark;
     result.chartStyle = chartStyle ?? this.chartStyle;
     result.colorScheme = colorScheme ?? this.colorScheme;
     result.showHouses = showHouses ?? this.showHouses;

@@ -125,18 +125,11 @@ class _PlanetaryTimelineState extends State<PlanetaryTimeline> {
           ),
           const SizedBox(height: 12),
           // Timeline slider
-          Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Start date label
-              Text(
-                _formatShortDate(widget.startDate),
-                style: theme.typography.caption?.copyWith(
-                  color: theme.inactiveColor,
-                ),
-              ),
-              const SizedBox(width: 8),
-              // Timeline track
-              Expanded(
+              SizedBox(
+                width: double.infinity,
                 child: Slider(
                   value: _sliderValue,
                   onChanged: (newValue) {
@@ -145,20 +138,32 @@ class _PlanetaryTimelineState extends State<PlanetaryTimeline> {
                   },
                 ),
               ),
-              const SizedBox(width: 8),
-              // End date label
-              Text(
-                _formatShortDate(widget.endDate),
-                style: theme.typography.caption?.copyWith(
-                  color: theme.inactiveColor,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    _formatShortDate(widget.startDate),
+                    style: theme.typography.caption?.copyWith(
+                      color: theme.inactiveColor,
+                    ),
+                  ),
+                  Text(
+                    _formatShortDate(widget.endDate),
+                    style: theme.typography.caption?.copyWith(
+                      color: theme.inactiveColor,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
           const SizedBox(height: 8),
           // Quick navigation buttons
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 4,
+            runSpacing: 4,
             children: [
               _buildQuickNavButton(
                 icon: FluentIcons.previous,
@@ -170,9 +175,10 @@ class _PlanetaryTimelineState extends State<PlanetaryTimeline> {
                 tooltip: 'Previous Hour',
                 onPressed: () => _adjustDate(const Duration(hours: -1)),
               ),
-              const SizedBox(width: 16),
-              Text('Navigate', style: theme.typography.caption),
-              const SizedBox(width: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text('Navigate', style: theme.typography.caption),
+              ),
               _buildQuickNavButton(
                 icon: FluentIcons.forward,
                 tooltip: 'Next Hour',

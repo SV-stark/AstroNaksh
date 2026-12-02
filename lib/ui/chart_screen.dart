@@ -33,6 +33,7 @@ import 'chart/tabs/d1_tab.dart';
 import 'chart/tabs/dasha_tab.dart';
 import 'chart/tabs/details_tab.dart';
 import 'chart/tabs/kp_tab.dart';
+import 'chart/tabs/pro_lab_hub_tab.dart';
 import 'chart/tabs/strength_tab.dart';
 import 'chart/tabs/vargas_tab.dart';
 import 'comparison/chart_comparison_screen.dart';
@@ -44,9 +45,11 @@ import 'reports/pdf_report_screen.dart';
 import 'strength/ashtakavarga_screen.dart';
 import 'strength/bhava_bala_screen.dart';
 import 'strength/shadbala_screen.dart';
+import 'styles.dart';
 import 'tools/ayanamsa_sandbox_screen.dart';
 import 'tools/birth_time_rectifier_screen.dart';
 import 'utils/responsive_helper.dart';
+import 'widgets/celestial_share_card.dart';
 
 class ChartScreen extends ConsumerStatefulWidget {
   const ChartScreen({super.key, this.birthData});
@@ -392,6 +395,13 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
         title: const Text('Share Chart'),
         content: const Text('How would you like to share this chart?'),
         actions: [
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              _shareCosmicCard();
+            },
+            child: const Text('Cosmic Card'),
+          ),
           Button(
             onPressed: () {
               Navigator.pop(dialogContext);
@@ -413,6 +423,20 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _shareCosmicCard() async {
+    final data = await _chartDataFuture;
+    if (!mounted) return;
+    if (data == null) {
+      _showInfo(
+        'Cosmic Card unavailable',
+        _lastChartError ?? 'The chart data failed to load.',
+        severity: InfoBarSeverity.error,
+      );
+      return;
+    }
+    await showCelestialShareCardDialog(context, data);
   }
 
   Future<void> _shareChartImage() async {
@@ -617,7 +641,7 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
           ),
         ),
         items: [
-          PaneItemHeader(header: const Text('Main Charts')),
+          PaneItemHeader(header: const Text('Chart')),
           PaneItem(
             icon: const Icon(FluentIcons.contact_card),
             title: const Text('D-1 Rashi'),
@@ -651,10 +675,11 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
             ),
           ),
           PaneItem(
-            icon: const Icon(FluentIcons.scatter_chart),
-            title: const Text('KP System'),
-            body: _buildBody((data) => KPTab(data: data)),
+            icon: const Icon(FluentIcons.list),
+            title: const Text('Planet Details'),
+            body: _buildBody((data) => DetailsTab(data: data)),
           ),
+          PaneItemHeader(header: const Text('Timing')),
           PaneItem(
             icon: const Icon(FluentIcons.timer),
             title: const Text('Dasha Periods'),
@@ -667,12 +692,7 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
               ),
             ),
           ),
-          PaneItem(
-            icon: const Icon(FluentIcons.list),
-            title: const Text('Planet Details'),
-            body: _buildBody((data) => DetailsTab(data: data)),
-          ),
-          PaneItemHeader(header: const Text('Analysis')),
+          PaneItemHeader(header: const Text('Insights')),
           PaneItem(
             icon: const Icon(FluentIcons.heart),
             title: const Text('Life Predictions'),
@@ -692,7 +712,22 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
               (data) => AyurvedicRecommendationsScreen(chartData: data),
             ),
           ),
-          PaneItemSeparator(),
+          PaneItemHeader(header: const Text('Pro Lab')),
+          PaneItem(
+            icon: const Icon(FluentIcons.analytics_view),
+            title: const Text('Pro Lab Hub'),
+            body: _buildBody(
+              (data) => ProLabHubTab(
+                groups: _proLabGroups(context),
+                onSelectDestination: _navigateTo,
+              ),
+            ),
+          ),
+          PaneItem(
+            icon: const Icon(FluentIcons.scatter_chart),
+            title: const Text('KP System'),
+            body: _buildBody((data) => KPTab(data: data)),
+          ),
           PaneItem(
             icon: const Icon(FluentIcons.scale_volume),
             title: const Text('Planetary Strength'),
@@ -708,7 +743,7 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
     return content;
   }
 
-  Widget _buildAnalysisLink(String title, IconData icon) {
+  Widget _buildAnalysisLink(String key, String title, IconData icon) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3.0),
       child: SizedBox(
@@ -716,7 +751,7 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
         child: Button(
           onPressed: () {
             Navigator.pop(context);
-            _navigateTo(title);
+            _navigateTo(key);
           },
           child: Row(
             children: [
@@ -863,7 +898,11 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
               children: [
                 for (final group in _analysisGroups) ...[
                   for (final destination in group.destinations)
-                    _buildAnalysisLink(destination.title, destination.icon),
+                    _buildAnalysisLink(
+                      destination.key,
+                      destination.title,
+                      destination.icon,
+                    ),
                   const Divider(),
                 ],
               ],
@@ -887,6 +926,7 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
         return ShadbalaScreen(chartData: chartData);
       case 'ashtakavarga':
         return AshtakavargaScreen(chartData: chartData);
+      case 'bhava-bala':
       case 'bhava_bala':
         return BhavaBalaScreen(chartData: chartData);
       case 'yoga-dosha':
@@ -1044,8 +1084,18 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
 
         return ScaffoldPage(
           header: PageHeader(
-            title: const Flexible(
-              child: Text('Vedic Chart', overflow: TextOverflow.ellipsis),
+            title: Flexible(
+              child: Text(
+                _birthData?.name.trim().isNotEmpty == true
+                    ? _birthData!.name.trim()
+                    : 'Vedic Chart',
+                style: AppStyles.displayStyle(
+                  context,
+                  fontSize: isMobile ? 20 : 24,
+                  fontWeight: FontWeight.w700,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
             leading: IconButton(
               icon: const Icon(FluentIcons.back, semanticLabel: 'Go back'),
@@ -1194,9 +1244,136 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
               ],
             ),
           ),
-          content: builder(snapshot.data!),
+          content: Column(
+            children: [
+              Expanded(child: builder(snapshot.data!)),
+              if (isMobile) _buildMobileBottomBar(context),
+            ],
+          ),
         );
       },
+    );
+  }
+
+  List<ProLabCategoryGroup> _proLabGroups(BuildContext context) {
+    final accent = AppStyles.accentOf(context);
+    const groupDescriptions = {
+      'Strength': 'Quantitative planetary and house strength tables',
+      'Predictions': 'Transits, annual solar returns, and Sudarshan Chakra',
+      'Special': 'Classical Jaimini, Yogas, Nadi, and remedial modules',
+      'Reports': 'Print-ready multi-page Vedic horoscope PDF',
+    };
+    const itemSubtitles = {
+      'shadbala': 'Six-fold planetary strength',
+      'ashtakavarga': 'Bindu transit score matrix',
+      'bhava-bala': 'House strength & dignity',
+      'transit': 'Gochara over natal chart',
+      'varshaphal': 'Annual Tajika solar return',
+      'sudarshan-chakra': 'Triple wheel Lagna-Moon-Sun',
+      'jaimini': 'Atmakaraka & Karakamsa',
+      'yoga-dosha': 'Auspicious yogas & doshas',
+      'planetary-maitri': 'Natural & temporal friendship',
+      'retrograde': 'Vakri planet analysis',
+      'comparison': 'Ashtakoot & synastry',
+      'ayanamsa-sandbox': 'Compare ayanamsa systems',
+      'progeny': 'Saptamsa & Putrakaraka',
+      'nadi': 'Nadi nakshatra insights',
+      'gochara-vedha': 'Transit obstruction check',
+      'graha-yuddha': 'Planetary war & victor',
+      'remedies': 'Ratna, mantra & charity',
+      'pdf-report': 'Export branded Kundli PDF',
+    };
+    final groupTones = {
+      'Strength': accent,
+      'Predictions': AppStyles.neutralColor,
+      'Special': AppStyles.lavenderTone,
+      'Reports': AppStyles.beneficColor,
+    };
+
+    return _analysisGroups.map((group) {
+      final tone = groupTones[group.title] ?? accent;
+      return ProLabCategoryGroup(
+        title: group.title,
+        subtitle: groupDescriptions[group.title] ?? '',
+        destinations: group.destinations
+            .map(
+              (dest) => ProLabDestinationItem(
+                key: dest.key,
+                title: dest.title,
+                subtitle: itemSubtitles[dest.key] ?? dest.title,
+                icon: dest.icon,
+                color: tone,
+              ),
+            )
+            .toList(),
+      );
+    }).toList();
+  }
+
+  Widget _buildMobileBottomBar(BuildContext context) {
+    final accent = AppStyles.accentOf(context);
+    const items = [
+      (index: 0, label: 'Rashi', icon: FluentIcons.contact_card),
+      (index: 1, label: 'Vargas', icon: FluentIcons.grid_view_large),
+      (index: 3, label: 'Dasha', icon: FluentIcons.timer),
+      (index: 4, label: 'Insights', icon: FluentIcons.heart),
+      (index: 7, label: 'Pro Lab', icon: FluentIcons.analytics_view),
+    ];
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppStyles.surfaceOf(context),
+        border: Border(
+          top: BorderSide(color: AppStyles.borderOf(context), width: 1),
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: items.map((item) {
+            final isSelected = _currentIndex == item.index;
+            final color = isSelected
+                ? accent
+                : AppStyles.mutedTextOf(context);
+            return Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => _currentIndex = item.index),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? accent.withValues(alpha: 0.14)
+                        : const Color(0x00000000),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(item.icon, size: 17, color: color),
+                      const SizedBox(height: 3),
+                      Text(
+                        item.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: isSelected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: color,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ),
     );
   }
 }

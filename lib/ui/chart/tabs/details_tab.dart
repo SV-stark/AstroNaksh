@@ -437,8 +437,147 @@ class DetailsTab extends StatelessWidget {
               ),
             ),
           ],
+          if (data.baseChart.upagrahas != null) ...[
+            const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Special Points (Sphutas & Bindus)',
+                      style: FluentTheme.of(context).typography.subtitle,
+                    ),
+                    const SizedBox(height: 12),
+                    Table(
+                      columnWidths: const {
+                        0: FlexColumnWidth(1.5),
+                        1: FlexColumnWidth(1),
+                        2: FlexColumnWidth(1),
+                      },
+                      children: [
+                        _specialPointRow(
+                          'Bhrigu Bindu',
+                          data.baseChart.upagrahas!.specialPoints.bhriguBindu,
+                        ),
+                        _specialPointRow(
+                          'Yogi Sphuta (${data.baseChart.upagrahas!.specialPoints.yogiPlanet.displayName})',
+                          data.baseChart.upagrahas!.specialPoints.yogiSphuta,
+                        ),
+                        _specialPointRow(
+                          'Avayogi Sphuta (${data.baseChart.upagrahas!.specialPoints.avayogiPlanet.displayName})',
+                          data.baseChart.upagrahas!.specialPoints.avayogiSphuta,
+                        ),
+                        _specialPointRow(
+                          'Beeja Sphuta',
+                          data.baseChart.upagrahas!.specialPoints.beejaSphuta,
+                        ),
+                        _specialPointRow(
+                          'Kshetra Sphuta',
+                          data.baseChart.upagrahas!.specialPoints.kshetraSphuta,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Sahayogi Planet: ${data.baseChart.upagrahas!.specialPoints.sahayogiPlanet.displayName}',
+                      style: FluentTheme.of(context).typography.caption,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Upagrahas (Aprakasha & Time-Based)',
+                      style: FluentTheme.of(context).typography.subtitle,
+                    ),
+                    const SizedBox(height: 12),
+                    Table(
+                      columnWidths: const {
+                        0: FlexColumnWidth(1.2),
+                        1: FlexColumnWidth(1),
+                        2: FlexColumnWidth(0.8),
+                        3: FlexColumnWidth(1.2),
+                      },
+                      children: [
+                        for (final u
+                            in data.baseChart.upagrahas!.upagrahas.values)
+                          TableRow(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 5,
+                                ),
+                                child: Text(
+                                  u.type.displayName,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 5,
+                                ),
+                                child: Text(u.rashi.name),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 5,
+                                ),
+                                child: Text(
+                                  '${u.degreeInSign.toStringAsFixed(2)}° (H${u.house})',
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 5,
+                                ),
+                                child: Text('${u.nakshatra} P${u.pada}'),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
       ),
+    );
+  }
+
+  TableRow _specialPointRow(String label, double longitude) {
+    final signName = ChartHelpers.getSignName((longitude / 30).floor() + 1);
+    final deg = (longitude % 30).toStringAsFixed(2);
+    return TableRow(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Text(
+            label,
+            style: const TextStyle(fontWeight: FontWeight.w500),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Text(signName),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Text('$deg°'),
+        ),
+      ],
     );
   }
 }

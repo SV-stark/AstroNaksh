@@ -1,5 +1,10 @@
+import 'dart:convert';
+
 import 'package:jyotish/core.dart';
 import 'package:jyotish/systems.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../core/astro_utils.dart';
+import '../core/chart_customization.dart';
 import '../core/ephemeris_manager.dart';
 import '../core/error_handler.dart';
 import '../data/models.dart';
@@ -10,6 +15,7 @@ class KPChartService {
   Future<CompleteChartData?> generateCompleteChart(
     BirthData birthData, {
     VargaConfiguration? vargaConfig,
+    bool? includeUpagrahas,
     FailureCallback? onFailure,
   }) async {
     return AppErrorHandler().safeAsync<CompleteChartData?>(
@@ -17,17 +23,20 @@ class KPChartService {
       () async {
         await EphemerisManager.ensureEphemerisData();
 
-        final location = GeographicLocation(
-          latitude: birthData.location.latitude,
-          longitude: birthData.location.longitude,
-          altitude: 0,
+        final location = AstroUtils.toGeoLocation(
+          birthData.location,
+          timezone: birthData.timezone,
         );
+
+        final resolvedIncludeUpagrahas =
+            includeUpagrahas ?? await _loadIncludeUpagrahas();
 
         // KP system requires CalculationFlags.kp() + Placidus house system
         final chart = await EphemerisManager.jyotish.calculateVedicChart(
           dateTime: birthData.dateTime,
           location: location,
           houseSystem: 'P',
+          includeUpagrahas: resolvedIncludeUpagrahas,
           flags: CalculationFlags.kp(),
         );
 
@@ -42,10 +51,8 @@ class KPChartService {
         try {
           final (sr, _) = await EphemerisManager.jyotish.getSunriseSunset(
             date: birthData.dateTime,
-            location: GeographicLocation(
-              latitude: birthData.location.latitude,
-              longitude: birthData.location.longitude,
-            ),
+            location: location,
+            hinduRising: true,
           );
           sunrise = sr;
         } on PolarRegionException {
@@ -333,5 +340,17 @@ class KPChartService {
     String code,
   ) {
     return chartData.divisionalCharts[code];
+  }
+
+  Future<bool> _loadIncludeUpagrahas() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('chart_settings');
+      if (raw == null || raw.isEmpty) return false;
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      return ChartCustomization.fromJson(map).includeUpagrahas;
+    } catch (_) {
+      return false;
+    }
   }
 }

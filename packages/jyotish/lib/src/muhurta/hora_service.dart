@@ -36,6 +36,7 @@ class HoraService {
     final sunriseSunset = await _ephemerisService.getSunriseSunset(
       date: dateTime,
       location: location,
+      hinduRising: true,
     );
 
     final sunrise = sunriseSunset.$1;
@@ -56,6 +57,7 @@ class HoraService {
       final prevSunriseSunset = await _ephemerisService.getSunriseSunset(
         date: prevDate,
         location: location,
+        hinduRising: true,
       );
       if (prevSunriseSunset.$1 != null && prevSunriseSunset.$2 != null) {
         effectiveSunrise = prevSunriseSunset.$1!;
@@ -93,6 +95,7 @@ class HoraService {
       final nextSunriseSunset = await _ephemerisService.getSunriseSunset(
         date: nextDate,
         location: location,
+        hinduRising: true,
       );
       nextSunrise =
           nextSunriseSunset.$1 ?? sunrise.add(const Duration(hours: 24));
@@ -106,6 +109,7 @@ class HoraService {
       final prevSunriseSunset = await _ephemerisService.getSunriseSunset(
         date: prevDate,
         location: location,
+        hinduRising: true,
       );
       // Re-assign sunrise/sunset to represent the previous day
       if (prevSunriseSunset.$1 != null && prevSunriseSunset.$2 != null) {
@@ -118,6 +122,7 @@ class HoraService {
       final nextSunriseSunset = await _ephemerisService.getSunriseSunset(
         date: nextDate,
         location: location,
+        hinduRising: true,
       );
       nextSunrise =
           nextSunriseSunset.$1 ?? sunrise.add(const Duration(hours: 24));
@@ -201,6 +206,7 @@ class HoraService {
     final sunriseSunset = await _ephemerisService.getSunriseSunset(
       date: date,
       location: location,
+      hinduRising: true,
     );
 
     final sunrise = sunriseSunset.$1;

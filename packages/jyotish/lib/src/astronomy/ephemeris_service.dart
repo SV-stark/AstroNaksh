@@ -529,6 +529,8 @@ class EphemerisService {
   /// [location] - Geographic location
   /// [atpress] - Atmospheric pressure in mbar (optional)
   /// [attemp] - Atmospheric temperature in Celsius (optional)
+  /// [hinduRising] - If true, uses Hindu/Vedic rising convention
+  ///   ([SwissEphConstants.bitHinduRising]: center of disc, no refraction).
   ///
   /// Returns a tuple (sunrise, sunset), or null for times that don't occur.
   Future<(DateTime? sunrise, DateTime? sunset)> getSunriseSunset({
@@ -536,6 +538,7 @@ class EphemerisService {
     required GeographicLocation location,
     double atpress = 0.0,
     double attemp = 0.0,
+    bool hinduRising = false,
   }) async {
     // Key on the calendar day only: getRiseSet anchors its search at
     // midnight of `date`, so the result depends on Y/M/D plus the location
@@ -543,15 +546,22 @@ class EphemerisService {
     // millisecondsSinceEpoch made every same-day call with a different time
     // a guaranteed cache miss.
     final cacheKey =
-        '${date.year}-${date.month}-${date.day}_${location.timezone}_${location.latitude.toStringAsFixed(6)}_${location.longitude.toStringAsFixed(6)}_${location.altitude.toStringAsFixed(2)}_${atpress.toStringAsFixed(2)}_${attemp.toStringAsFixed(2)}';
+        '${date.year}-${date.month}-${date.day}_${location.timezone}_${location.latitude.toStringAsFixed(6)}_${location.longitude.toStringAsFixed(6)}_${location.altitude.toStringAsFixed(2)}_${atpress.toStringAsFixed(2)}_${attemp.toStringAsFixed(2)}_$hinduRising';
     final cached = _sunriseSunsetCache.get(cacheKey);
     if (cached != null) return cached;
+
+    final riseFlag = hinduRising
+        ? SwissEphConstants.calcRise | SwissEphConstants.bitHinduRising
+        : SwissEphConstants.calcRise;
+    final setFlag = hinduRising
+        ? SwissEphConstants.calcSet | SwissEphConstants.bitHinduRising
+        : SwissEphConstants.calcSet;
 
     final sunrise = await getRiseSet(
       planet: Planet.sun,
       date: date,
       location: location,
-      rsmi: SwissEphConstants.calcRise,
+      rsmi: riseFlag,
       atpress: atpress,
       attemp: attemp,
     );
@@ -560,7 +570,7 @@ class EphemerisService {
       planet: Planet.sun,
       date: date,
       location: location,
-      rsmi: SwissEphConstants.calcSet,
+      rsmi: setFlag,
       atpress: atpress,
       attemp: attemp,
     );

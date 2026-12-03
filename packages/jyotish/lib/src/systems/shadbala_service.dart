@@ -494,11 +494,13 @@ class ShadbalaService {
     VedicChart chart,
   ) {
     final ascendant = chart.ascendant;
+    final mc = chart.houses.midheaven;
+    final ic = (mc + 180.0) % 360.0;
     final optimalLongitude = switch (planet) {
       Planet.mercury || Planet.jupiter => ascendant,
-      Planet.moon || Planet.venus => (ascendant + 90.0) % 360.0,
+      Planet.moon || Planet.venus => ic,
       Planet.saturn => (ascendant + 180.0) % 360.0,
-      Planet.sun || Planet.mars => (ascendant + 270.0) % 360.0,
+      Planet.sun || Planet.mars => mc,
       _ => ascendant,
     };
 
@@ -571,6 +573,7 @@ class ShadbalaService {
     final sunriseSunset = await _ephemerisService.getSunriseSunset(
       date: chart.dateTime,
       location: location,
+      hinduRising: true,
     );
 
     final sunrise = sunriseSunset.$1;
@@ -708,6 +711,7 @@ class ShadbalaService {
     final sunriseSunset = await _ephemerisService.getSunriseSunset(
       date: date,
       location: location,
+      hinduRising: true,
     );
     final sunrise = sunriseSunset.$1;
     final sunset = sunriseSunset.$2;
@@ -734,6 +738,7 @@ class ShadbalaService {
       final prevSunriseSunset = await _ephemerisService.getSunriseSunset(
         date: prevDate,
         location: location,
+        hinduRising: true,
       );
       final prevSunset = prevSunriseSunset.$2;
 
@@ -741,6 +746,7 @@ class ShadbalaService {
       final nextSunriseSunset = await _ephemerisService.getSunriseSunset(
         date: nextDate,
         location: location,
+        hinduRising: true,
       );
       final nextSunrise = nextSunriseSunset.$1;
 
@@ -837,6 +843,7 @@ class ShadbalaService {
     final sunriseSunset = await _ephemerisService.getSunriseSunset(
       date: dateTime,
       location: location,
+      hinduRising: true,
     );
 
     final sunrise = sunriseSunset.$1;
@@ -971,6 +978,7 @@ class ShadbalaService {
     final sunriseSunset = await _ephemerisService.getSunriseSunset(
       date: ingressTime,
       location: location,
+      hinduRising: true,
     );
 
     final sunrise = sunriseSunset.$1;
@@ -1119,6 +1127,7 @@ class ShadbalaService {
     final sunriseSunset = await _ephemerisService.getSunriseSunset(
       date: chart.dateTime,
       location: location,
+      hinduRising: true,
     );
 
     if (sunriseSunset.$1 == null || sunriseSunset.$2 == null) {
@@ -1228,6 +1237,7 @@ class ShadbalaService {
     final sunriseSunset = await _ephemerisService.getSunriseSunset(
       date: date,
       location: location,
+      hinduRising: true,
     );
 
     if (sunriseSunset.$1 == null || sunriseSunset.$2 == null) {

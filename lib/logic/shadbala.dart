@@ -2,6 +2,7 @@ import 'package:jyotish/core.dart';
 import 'package:jyotish/strength.dart';
 import 'package:jyotish/systems.dart';
 
+import '../core/astro_utils.dart';
 import '../core/ephemeris_manager.dart';
 import '../data/models.dart';
 
@@ -66,7 +67,12 @@ class ShadbalaCalculator {
     final location = GeographicLocation(
       latitude: chart.latitude,
       longitude: chart.longitudeCoord,
-      altitude: 0,
+      altitude: chart.altitude,
+      timezone: AstroUtils.resolveTimezone(
+        chart.latitude,
+        chart.longitudeCoord,
+        preferredTimezone: chart.timezone,
+      ),
     );
 
     final horaLords = await jyotish.calculateHoraLordsForDay(

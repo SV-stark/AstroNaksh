@@ -4,6 +4,7 @@ import 'package:jyotish/muhurta.dart';
 import 'package:jyotish/panchanga.dart';
 import 'package:jyotish/strength.dart';
 
+import '../core/astro_utils.dart';
 import '../core/ephemeris_manager.dart';
 import '../core/utils/formatters.dart';
 import '../data/models.dart';
@@ -158,10 +159,7 @@ class PanchangService {
 
     await _jyotish.initialize();
 
-    final geoLoc = GeographicLocation(
-      latitude: location.latitude,
-      longitude: location.longitude,
-    );
+    final geoLoc = AstroUtils.toGeoLocation(location);
 
     // Calculate Vedic Chart to get Nakshatra
     final chart = await _jyotish.calculateVedicChart(
@@ -169,65 +167,12 @@ class PanchangService {
       location: geoLoc,
     );
 
-    // Calculate Panchanga
+    // Calculate Panchanga (already computes Hindu-rising sunrise/sunset and
+    // midnight-anchored moonrise/moonset in geoLoc's local timezone)
     final panchanga = await _jyotish.calculatePanchanga(
       dateTime: dateTime,
       location: geoLoc,
     );
-
-    // Calculate Rise/Set times with typed exception handling
-    DateTime? sr;
-    DateTime? ss;
-    try {
-      final (calcSr, calcSs) = await _jyotish.getSunriseSunset(
-        date: dateTime,
-        location: geoLoc,
-      );
-      sr = calcSr;
-      ss = calcSs;
-    } on PolarRegionException {
-      sr = null;
-      ss = null;
-    } on CalculationException {
-      sr = null;
-      ss = null;
-    } catch (_) {
-      sr = null;
-      ss = null;
-    }
-
-    // Moonrise/set (using default rsmi flags from documentation)
-    DateTime? mr;
-    try {
-      mr = await _jyotish.getRiseSet(
-        planet: Planet.moon,
-        date: dateTime,
-        location: geoLoc,
-        rsmi: 1, // calcRise
-      );
-    } on PolarRegionException {
-      mr = null;
-    } on CalculationException {
-      mr = null;
-    } catch (_) {
-      mr = null;
-    }
-
-    DateTime? ms;
-    try {
-      ms = await _jyotish.getRiseSet(
-        planet: Planet.moon,
-        date: dateTime,
-        location: geoLoc,
-        rsmi: 2, // calcSet
-      );
-    } on PolarRegionException {
-      ms = null;
-    } on CalculationException {
-      ms = null;
-    } catch (_) {
-      ms = null;
-    }
 
     final moon = chart.getPlanet(Planet.moon)!;
     RitualElements? rituals;
@@ -315,17 +260,13 @@ class PanchangService {
           'General good conduct recommended.',
       karana: panchanga.karana.name,
       vara: panchanga.vara.name,
-      sunrise: sr != null
-          ? AppFormatters.formatTime(_toLocationTime(sr, location))
+      sunrise: AppFormatters.formatTime(panchanga.sunrise),
+      sunset: AppFormatters.formatTime(panchanga.sunset),
+      moonrise: panchanga.moonrise != null
+          ? AppFormatters.formatTime(panchanga.moonrise!)
           : '--:--',
-      sunset: ss != null
-          ? AppFormatters.formatTime(_toLocationTime(ss, location))
-          : '--:--',
-      moonrise: mr != null
-          ? AppFormatters.formatTime(_toLocationTime(mr, location))
-          : '--:--',
-      moonset: ms != null
-          ? AppFormatters.formatTime(_toLocationTime(ms, location))
+      moonset: panchanga.moonset != null
+          ? AppFormatters.formatTime(panchanga.moonset!)
           : '--:--',
       rituals: rituals,
       lunarMonth: masaName,
@@ -337,12 +278,6 @@ class PanchangService {
     );
   }
 
-  static DateTime _toLocationTime(DateTime dt, Location location) {
-    // Offset in minutes calculated from longitude (15 deg = 1 hour)
-    final offsetMinutes = (location.longitude / 15.0 * 60).round();
-    return dt.toUtc().add(Duration(minutes: offsetMinutes));
-  }
-
   /// Calculate Abhijit Muhurta (the victorious midday period)
   /// Highly auspicious and can destroy millions of obstacles
   Future<AbhijitMuhurta> getAbhijitMuhurta(
@@ -352,10 +287,7 @@ class PanchangService {
     await _jyotish.initialize();
     _panchangaService ??= PanchangaService(EphemerisManager.service);
 
-    final geoLoc = GeographicLocation(
-      latitude: location.latitude,
-      longitude: location.longitude,
-    );
+    final geoLoc = AstroUtils.toGeoLocation(location);
 
     return _panchangaService!.calculateAbhijitMuhurta(
       date: date,
@@ -372,10 +304,7 @@ class PanchangService {
     await _jyotish.initialize();
     _panchangaService ??= PanchangaService(EphemerisManager.service);
 
-    final geoLoc = GeographicLocation(
-      latitude: location.latitude,
-      longitude: location.longitude,
-    );
+    final geoLoc = AstroUtils.toGeoLocation(location);
 
     return _panchangaService!.calculateBrahmaMuhurta(
       date: date,
@@ -392,10 +321,7 @@ class PanchangService {
     await _jyotish.initialize();
     _panchangaService ??= PanchangaService(EphemerisManager.service);
 
-    final geoLoc = GeographicLocation(
-      latitude: location.latitude,
-      longitude: location.longitude,
-    );
+    final geoLoc = AstroUtils.toGeoLocation(location);
 
     return _panchangaService!.getMoonPhaseDetails(
       dateTime: dateTime,
@@ -411,10 +337,7 @@ class PanchangService {
     await _jyotish.initialize();
     _panchangaService ??= PanchangaService(EphemerisManager.service);
 
-    final geoLoc = GeographicLocation(
-      latitude: location.latitude,
-      longitude: location.longitude,
-    );
+    final geoLoc = AstroUtils.toGeoLocation(location);
 
     return _panchangaService!.calculateNighttimeInauspicious(
       date: date,
@@ -427,10 +350,7 @@ class PanchangService {
     await _jyotish.initialize();
     _panchangaService ??= PanchangaService(EphemerisManager.service);
 
-    final geoLoc = GeographicLocation(
-      latitude: location.latitude,
-      longitude: location.longitude,
-    );
+    final geoLoc = AstroUtils.toGeoLocation(location);
 
     return _panchangaService!.getTithiEndTime(
       dateTime: dateTime,
@@ -447,10 +367,7 @@ class PanchangService {
     await _jyotish.initialize();
     _panchangaService ??= PanchangaService(EphemerisManager.service);
 
-    final geoLoc = GeographicLocation(
-      latitude: location.latitude,
-      longitude: location.longitude,
-    );
+    final geoLoc = AstroUtils.toGeoLocation(location);
 
     return _panchangaService!.getTithiJunction(
       targetTithiNumber: tithiNumber,
@@ -465,10 +382,7 @@ class PanchangService {
     Location location,
   ) async {
     await _jyotish.initialize();
-    final geoLoc = GeographicLocation(
-      latitude: location.latitude,
-      longitude: location.longitude,
-    );
+    final geoLoc = AstroUtils.toGeoLocation(location);
 
     DateTime? sr;
     DateTime? ss;
@@ -476,6 +390,7 @@ class PanchangService {
       final (calcSr, calcSs) = await _jyotish.getSunriseSunset(
         date: date,
         location: geoLoc,
+        hinduRising: true,
       );
       sr = calcSr;
       ss = calcSs;
@@ -503,10 +418,10 @@ class PanchangService {
         PanchangInauspicious(
           name: 'Rahukalam',
           startTime: AppFormatters.formatTime(
-            _toLocationTime(periods.rahukalam!.start, location),
+            AstroUtils.toLocalTime(periods.rahukalam!.start, geoLoc),
           ),
           endTime: AppFormatters.formatTime(
-            _toLocationTime(periods.rahukalam!.end, location),
+            AstroUtils.toLocalTime(periods.rahukalam!.end, geoLoc),
           ),
         ),
       );
@@ -516,10 +431,10 @@ class PanchangService {
         PanchangInauspicious(
           name: 'Gulikalam',
           startTime: AppFormatters.formatTime(
-            _toLocationTime(periods.gulikalam!.start, location),
+            AstroUtils.toLocalTime(periods.gulikalam!.start, geoLoc),
           ),
           endTime: AppFormatters.formatTime(
-            _toLocationTime(periods.gulikalam!.end, location),
+            AstroUtils.toLocalTime(periods.gulikalam!.end, geoLoc),
           ),
         ),
       );
@@ -529,10 +444,10 @@ class PanchangService {
         PanchangInauspicious(
           name: 'Yamagandam',
           startTime: AppFormatters.formatTime(
-            _toLocationTime(periods.yamagandam!.start, location),
+            AstroUtils.toLocalTime(periods.yamagandam!.start, geoLoc),
           ),
           endTime: AppFormatters.formatTime(
-            _toLocationTime(periods.yamagandam!.end, location),
+            AstroUtils.toLocalTime(periods.yamagandam!.end, geoLoc),
           ),
         ),
       );
@@ -544,10 +459,7 @@ class PanchangService {
   /// Get Horas for the day
   Future<List<PanchangHora>> getHoras(DateTime date, Location location) async {
     await _jyotish.initialize();
-    final geoLoc = GeographicLocation(
-      latitude: location.latitude,
-      longitude: location.longitude,
-    );
+    final geoLoc = AstroUtils.toGeoLocation(location);
 
     final rawHoras = await _jyotish.getHorasForDay(
       date: date,
@@ -558,9 +470,11 @@ class PanchangService {
       return PanchangHora(
         planet: h.lord.displayName,
         startTime: AppFormatters.formatTime(
-          _toLocationTime(h.startTime, location),
+          AstroUtils.toLocalTime(h.startTime, geoLoc),
         ),
-        endTime: AppFormatters.formatTime(_toLocationTime(h.endTime, location)),
+        endTime: AppFormatters.formatTime(
+          AstroUtils.toLocalTime(h.endTime, geoLoc),
+        ),
         isDay: h.isDaytime,
       );
     }).toList();
@@ -572,10 +486,7 @@ class PanchangService {
     Location location,
   ) async {
     await _jyotish.initialize();
-    final geoLoc = GeographicLocation(
-      latitude: location.latitude,
-      longitude: location.longitude,
-    );
+    final geoLoc = AstroUtils.toGeoLocation(location);
 
     DateTime? sr;
     DateTime? ss;
@@ -583,6 +494,7 @@ class PanchangService {
       final (calcSr, calcSs) = await _jyotish.getSunriseSunset(
         date: date,
         location: geoLoc,
+        hinduRising: true,
       );
       sr = calcSr;
       ss = calcSs;
@@ -604,9 +516,11 @@ class PanchangService {
         name: c.name,
         type: c.type.nature, // e.g. 'Auspicious' or 'Inauspicious'
         startTime: AppFormatters.formatTime(
-          _toLocationTime(c.startTime, location),
+          AstroUtils.toLocalTime(c.startTime, geoLoc),
         ),
-        endTime: AppFormatters.formatTime(_toLocationTime(c.endTime, location)),
+        endTime: AppFormatters.formatTime(
+          AstroUtils.toLocalTime(c.endTime, geoLoc),
+        ),
         isDay: c.isDaytime,
       );
     }).toList();
@@ -622,10 +536,7 @@ class PanchangService {
     await _jyotish.initialize();
     _panchangaService ??= PanchangaService(EphemerisManager.service);
 
-    final geoLoc = GeographicLocation(
-      latitude: location.latitude,
-      longitude: location.longitude,
-    );
+    final geoLoc = AstroUtils.toGeoLocation(location);
 
     DateTime? sr;
     DateTime? ss;
@@ -633,6 +544,7 @@ class PanchangService {
       final (calcSr, calcSs) = await _jyotish.getSunriseSunset(
         date: date,
         location: geoLoc,
+        hinduRising: true,
       );
       sr = calcSr;
       ss = calcSs;
@@ -678,5 +590,60 @@ class PanchangService {
     );
 
     return muhurta.specialYogas;
+  }
+
+  /// Calculates 24-hour Pancha Pakshi schedule for [dateTime] and [birthBird].
+  Future<PanchaPakshiSchedule> getPanchaPakshiSchedule({
+    required DateTime dateTime,
+    required Location location,
+    required PakshiBird birthBird,
+  }) async {
+    await _jyotish.initialize();
+    final geoLoc = AstroUtils.toGeoLocation(location);
+    return _jyotish.panchaPakshi.calculateSchedule(
+      dateTime: dateTime,
+      location: geoLoc,
+      birthBird: birthBird,
+    );
+  }
+
+  /// Calculates the next solar Sankranti after [startDate].
+  Future<SankrantiInfo> getNextSankranti({
+    required DateTime startDate,
+    required Location location,
+  }) async {
+    await _jyotish.initialize();
+    final geoLoc = AstroUtils.toGeoLocation(location);
+    return _jyotish.vratha.getNextSankranti(
+      startDate: startDate,
+      location: geoLoc,
+    );
+  }
+
+  /// Lists all Vrathas and Sankrantis in the calendar month of [date].
+  Future<List<VrathaOccurrence>> getMonthlyVrathas({
+    required DateTime date,
+    required Location location,
+  }) async {
+    await _jyotish.initialize();
+    final geoLoc = AstroUtils.toGeoLocation(location);
+    final monthStart = DateTime(date.year, date.month, 1);
+    final monthEnd = DateTime(date.year, date.month + 1, 0);
+    return _jyotish.vratha.getVrathasInRange(
+      startDate: monthStart,
+      endDate: monthEnd,
+      location: geoLoc,
+      types: const {
+        VrathaType.ekadashi,
+        VrathaType.pradosham,
+        VrathaType.sankashtiChaturthi,
+        VrathaType.vinayakaChaturthi,
+        VrathaType.amavasya,
+        VrathaType.purnima,
+        VrathaType.masaShivaratri,
+        VrathaType.durgashtami,
+        VrathaType.sankranti,
+      },
+    );
   }
 }

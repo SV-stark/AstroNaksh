@@ -56,6 +56,10 @@ import 'package:jyotish/src/systems/dasha_service.dart';
 import 'package:jyotish/src/analysis/divisional_chart_service.dart';
 import 'package:jyotish/src/astronomy/ephemeris_service.dart';
 import 'package:jyotish/src/astronomy/eclipse_service.dart';
+import 'package:jyotish/src/astronomy/upagraha_service.dart';
+import 'package:jyotish/src/models/upagrahas.dart';
+import 'package:jyotish/src/muhurta/pancha_pakshi_service.dart';
+import 'package:jyotish/src/panchanga/vratha_service.dart';
 import 'package:jyotish/src/systems/kp_service.dart';
 import 'package:jyotish/src/panchanga/masa_service.dart';
 import 'package:jyotish/src/muhurta/muhurta_service.dart';
@@ -177,6 +181,9 @@ class Jyotish {
   EclipseService? _eclipseService;
   YogaService? _yogaService;
   DoshaService? _doshaService;
+  UpagrahaService? _upagrahaService;
+  PanchaPakshiService? _panchaPakshiService;
+  VrathaService? _vrathaService;
   bool _isInitialized = false;
 
   /// Access point for specialized systems like Argala, Arudha Pada, etc.
@@ -185,6 +192,9 @@ class Jyotish {
   /// Direct service getters
   EphemerisService get ephemeris => _ephemerisService!;
   EclipseService get eclipse => _eclipseService!;
+  UpagrahaService get upagrahas => _upagrahaService!;
+  PanchaPakshiService get panchaPakshi => _panchaPakshiService!;
+  VrathaService get vratha => _vrathaService!;
   AspectService get aspect => _aspectService!;
   CareerAnalysisService get careerAnalysis => _careerAnalysisService!;
   CompatibilityService get compatibility => _compatibilityService!;
@@ -362,6 +372,12 @@ class Jyotish {
       _eclipseService = EclipseService(_ephemerisService!.bindings);
       _yogaService = const YogaService();
       _doshaService = const DoshaService();
+      _upagrahaService = UpagrahaService(_ephemerisService!);
+      _panchaPakshiService = PanchaPakshiService(
+        _ephemerisService!,
+        _panchangaService!,
+      );
+      _vrathaService = VrathaService(_ephemerisService!, _panchangaService!);
       _isInitialized = true;
     } catch (e) {
       if (e is JyotishException) rethrow;
@@ -501,6 +517,7 @@ class Jyotish {
     required GeographicLocation location,
     String houseSystem = 'W',
     bool includeOuterPlanets = false,
+    bool includeUpagrahas = false,
     CalculationFlags? flags,
   }) async {
     _ensureInitialized();
@@ -511,6 +528,7 @@ class Jyotish {
         location: location,
         houseSystem: houseSystem,
         includeOuterPlanets: includeOuterPlanets,
+        includeUpagrahas: includeUpagrahas,
         flags: flags,
       );
     } catch (e) {
@@ -530,14 +548,22 @@ class Jyotish {
     required GeographicLocation location,
     String houseSystem = 'W',
     bool includeOuterPlanets = false,
+    bool includeUpagrahas = false,
     CalculationFlags? flags,
   }) async => calculateVedicChart(
     dateTime: dateTime,
     location: location,
     houseSystem: houseSystem,
     includeOuterPlanets: includeOuterPlanets,
+    includeUpagrahas: includeUpagrahas,
     flags: flags,
   );
+
+  /// Calculates all 11 Upagrahas and Special Points for an existing [chart].
+  Future<UpagrahaResult> calculateUpagrahas(VedicChart chart) async {
+    _ensureInitialized();
+    return _upagrahaService!.calculateUpagrahas(chart);
+  }
 
   // ============================================================
   // DIVISIONAL CHART CALCULATIONS
@@ -1586,6 +1612,7 @@ class Jyotish {
     required GeographicLocation location,
     double atpress = 0.0,
     double attemp = 0.0,
+    bool hinduRising = false,
   }) async {
     _ensureInitialized();
 
@@ -1595,6 +1622,7 @@ class Jyotish {
         location: location,
         atpress: atpress,
         attemp: attemp,
+        hinduRising: hinduRising,
       );
     } catch (e) {
       if (e is JyotishException) rethrow;

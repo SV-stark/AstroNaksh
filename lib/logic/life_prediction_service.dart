@@ -229,10 +229,9 @@ class LifePredictionService {
           natalChart: chartData.baseChart,
           startDate: DateTime.now(),
           endDate: DateTime.now().add(const Duration(days: 365 * 2)),
-          location: GeographicLocation(
-            latitude: chartData.birthData.location.latitude,
-            longitude: chartData.birthData.location.longitude,
-            altitude: 0,
+          location: AstroUtils.toGeoLocation(
+            chartData.birthData.location,
+            timezone: chartData.birthData.timezone,
           ),
           eventType: category,
         );

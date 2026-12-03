@@ -1,6 +1,7 @@
 import 'package:jyotish/core.dart' as j;
 import 'package:jyotish/transit.dart' as j;
 
+import '../../core/astro_utils.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models.dart';
 import '../core/ephemeris_manager.dart';
@@ -22,6 +23,11 @@ class TransitAnalysis {
       latitude: natalChart.birthData.location.latitude,
       longitude: natalChart.birthData.location.longitude,
       altitude: 0,
+      timezone: AstroUtils.resolveTimezone(
+        natalChart.birthData.location.latitude,
+        natalChart.birthData.location.longitude,
+        preferredTimezone: natalChart.birthData.timezone,
+      ),
     );
 
     final transitPositions = await _jyotish.calculateVedicChart(

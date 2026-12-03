@@ -308,12 +308,13 @@ class PanchangaService {
     final isPolarRegion = absLatitude > 66.5;
 
     try {
-      // Use high-precision calculation from Swiss Ephemeris
+      // Use high-precision calculation from Swiss Ephemeris (Hindu rising: disc center, no refraction)
       final (sunrise, sunset) = await _ephemerisService.getSunriseSunset(
         date: dateTime,
         location: location,
         atpress: atmosphericPressure,
         attemp: atmosphericTemperature,
+        hinduRising: true,
       );
 
       // Fallback to polar calculation if precise calculation fails or sun doesn't rise/set
@@ -607,10 +608,12 @@ class PanchangaService {
     final (srToday, _) = await _ephemerisService.getSunriseSunset(
       date: dayStart,
       location: location,
+      hinduRising: true,
     );
     final (srTomorrow, _) = await _ephemerisService.getSunriseSunset(
       date: nextDayStart,
       location: location,
+      hinduRising: true,
     );
 
     final todayAnchor = srToday ?? dayStart.add(const Duration(hours: 6));

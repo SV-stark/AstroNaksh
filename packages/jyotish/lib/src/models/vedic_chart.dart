@@ -1,5 +1,6 @@
 import 'package:jyotish/src/models/planet.dart';
 import 'package:jyotish/src/models/rashi.dart';
+import 'package:jyotish/src/models/upagrahas.dart';
 import 'package:jyotish/src/astronomy/planet_position.dart';
 import 'package:jyotish/src/models/calculation_flags.dart';
 import 'package:jyotish/src/models/divisional_chart_type.dart';
@@ -523,6 +524,8 @@ class VedicChart {
     required this.rahu,
     required this.ketu,
     this.calculationFlags,
+    this.timezone,
+    this.upagrahas,
   });
 
   /// Date and time of the chart
@@ -554,6 +557,12 @@ class VedicChart {
 
   /// Flags used to calculate the chart (preserves ayanamsa choice).
   final CalculationFlags? calculationFlags;
+
+  /// Optional IANA timezone identifier (e.g., 'Asia/Kolkata').
+  final String? timezone;
+
+  /// Optional Upagrahas & Special Points (populated when `includeUpagrahas: true`).
+  final UpagrahaResult? upagrahas;
 
   /// The [CalculationFlags] used to calculate this chart.
   ///

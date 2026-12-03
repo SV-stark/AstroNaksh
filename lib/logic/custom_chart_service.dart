@@ -58,10 +58,16 @@ class CustomChartService {
 
       // Determine flags and ayanamsa to use
       CalculationFlags flags;
+      double? lahiriAyanamsaForOverride;
 
       if (overrideAyanamsa != null) {
-        // Use Tropical for initial calculation, then manually adjust
+        // EphemerisService subtracts the flag's ayanamsa; fetch Lahiri ayanamsa
+        // so we can recover tropical longitude before subtracting overrideAyanamsa.
         flags = CalculationFlags.traditionalist();
+        lahiriAyanamsaForOverride = await ephemerisService.getAyanamsa(
+          dateTime: utcDateTime,
+          mode: SiderealMode.lahiri,
+        );
       } else {
         // Use standard engine calculation with custom settings
         flags = CalculationFlags(
@@ -97,10 +103,11 @@ class CustomChartService {
           flags: flags,
         );
 
-        // If overriding, we need to subtract ayanamsa from the tropical position obtained
-        if (overrideAyanamsa != null) {
+        // If overriding, recover tropical (position.longitude + lahiri) then subtract overrideAyanamsa
+        if (overrideAyanamsa != null && lahiriAyanamsaForOverride != null) {
+          final tropicalLon = position.longitude + lahiriAyanamsaForOverride;
           final correctedLongitude = AyanamsaCalculator.tropicalToSidereal(
-            position.longitude,
+            tropicalLon,
             overrideAyanamsa,
           );
 
@@ -123,17 +130,19 @@ class CustomChartService {
         planetPositions[planet] = position;
       }
 
-      // Calculate Rahu (Mean Node)
+      // Calculate Rahu (Mean or True Node per flags)
+      final rahuPlanet = useTrueNode ? Planet.trueNode : Planet.meanNode;
       var rahuPosition = await ephemerisService.calculatePlanetPosition(
-        planet: Planet.meanNode,
+        planet: rahuPlanet,
         dateTime: utcDateTime,
         location: location,
         flags: flags,
       );
 
-      if (overrideAyanamsa != null) {
+      if (overrideAyanamsa != null && lahiriAyanamsaForOverride != null) {
+        final tropicalLon = rahuPosition.longitude + lahiriAyanamsaForOverride;
         final correctedLongitude = AyanamsaCalculator.tropicalToSidereal(
-          rahuPosition.longitude,
+          tropicalLon,
           overrideAyanamsa,
         );
         rahuPosition = PlanetPosition(
@@ -198,10 +207,13 @@ class CustomChartService {
             '${location.latitude.toStringAsFixed(4)}°N, ${location.longitude.toStringAsFixed(4)}°E',
         latitude: location.latitude,
         longitudeCoord: location.longitude,
+        altitude: location.altitude,
         houses: houses,
         planets: vedicPlanets,
         rahu: rahuInfo,
         ketu: ketu,
+        calculationFlags: flags,
+        timezone: timezone ?? location.timezone,
       );
     } catch (e) {
       throw JyotishException(

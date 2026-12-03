@@ -406,11 +406,10 @@ class MuhurtaService {
       periods: MuhurtaConstants.yamaGandamByWeekday[weekday]!,
     );
 
-    final durMuhurtam = calculateDurMuhurtam(
+    final durMuhurtam = calculateDurmuhurtam(
       date: date,
       sunrise: sunrise,
       sunset: sunset,
-      useSouthIndianMethod: useSouthIndianMethodForDurMuhurta,
     );
 
     return InauspiciousPeriods(
@@ -522,6 +521,7 @@ class MuhurtaService {
   /// By default, uses the BPHS / Northern method (1/8th daytime divisions).
   /// Set [useSouthIndianMethod] to true to use the alternative 1/15th daytime
   /// division method.
+  @Deprecated('Use calculateDurmuhurtam (1/15th-day Muhurta Chintamani) instead')
   List<TimePeriod> calculateDurMuhurtam({
     required DateTime date,
     required DateTime sunrise,
@@ -687,13 +687,13 @@ class MuhurtaService {
   /// Calculates **Durmuhurtam** (inauspicious daytime Muhurta windows).
   ///
   /// Daytime (`sunrise` to `sunset`) is divided into 15 equal Muhurtas (~48 min
-  /// each). Classical *Muhurta Chintamani* weekday indices (1-based):
+  /// each). Classical *Muhurta Chintamani* / JHora weekday indices (1-based):
   /// - Sunday: 14
   /// - Monday: 9, 12
   /// - Tuesday: 4
   /// - Wednesday: 8
-  /// - Thursday: 6, 12
-  /// - Friday: 4, 9
+  /// - Thursday: 4, 7
+  /// - Friday: 2, 9
   /// - Saturday: 1, 2
   List<TimePeriod> calculateDurmuhurtam({
     required DateTime date,
@@ -703,15 +703,16 @@ class MuhurtaService {
     final dayDurationMs = sunset.difference(sunrise).inMilliseconds;
     if (dayDurationMs <= 0) return const [];
 
+    final vedicWeekday = _getVedicWeekday(date, sunrise);
     final muhurtaMs = dayDurationMs / 15.0;
-    final indices = switch (date.weekday) {
-      DateTime.sunday => const [14],
-      DateTime.monday => const [9, 12],
-      DateTime.tuesday => const [4],
-      DateTime.wednesday => const [8],
-      DateTime.thursday => const [6, 12],
-      DateTime.friday => const [4, 9],
-      DateTime.saturday => const [1, 2],
+    final indices = switch (vedicWeekday) {
+      0 => const [14], // Sunday
+      1 => const [9, 12], // Monday
+      2 => const [4], // Tuesday
+      3 => const [8], // Wednesday
+      4 => const [4, 7], // Thursday
+      5 => const [2, 9], // Friday
+      6 => const [1, 2], // Saturday
       _ => const <int>[],
     };
 

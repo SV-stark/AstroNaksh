@@ -1,6 +1,7 @@
 import 'package:jyotish/core.dart';
 import 'package:jyotish/panchanga.dart';
 import 'package:timezone/timezone.dart' as tz;
+import '../../core/astro_utils.dart';
 import '../../core/ayanamsa_calculator.dart';
 import '../../core/ephemeris_manager.dart';
 import '../../core/utils/formatters.dart';
@@ -40,10 +41,11 @@ class BirthDetailsService {
     try {
       final (sr, ss) = await EphemerisManager.jyotish.getSunriseSunset(
         date: birthData.dateTime,
-        location: GeographicLocation(
-          latitude: birthData.location.latitude,
-          longitude: birthData.location.longitude,
+        location: AstroUtils.toGeoLocation(
+          birthData.location,
+          timezone: birthData.timezone,
         ),
+        hinduRising: true,
       );
       sunrise = sr;
       sunset = ss;

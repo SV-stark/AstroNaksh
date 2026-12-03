@@ -359,7 +359,7 @@ class EnhancedAstrologyService {
     for (var sign = 0; sign < 12; sign++) {
       var count = 0;
       for (var point = 0; point < 8; point++) {
-        count += result.getContribution(point, sign);
+        count += result.getContribution(point, sign).round();
       }
       bindus.add(count);
     }
@@ -371,7 +371,7 @@ class EnhancedAstrologyService {
     var total = 0;
     for (var sign = 0; sign < 12; sign++) {
       for (var point = 0; point < 8; point++) {
-        total += result.getContribution(point, sign);
+        total += result.getContribution(point, sign).round();
       }
     }
     return total;

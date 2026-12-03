@@ -2,6 +2,7 @@ import 'package:jyotish/core.dart';
 import 'package:jyotish/muhurta.dart';
 
 import '../../data/models.dart';
+import '../core/astro_utils.dart';
 import '../core/ephemeris_manager.dart';
 
 class GowriPanchangaService {
@@ -102,11 +103,7 @@ class GowriPanchangaService {
   }
 
   GeographicLocation _toGeoLocation(Location location) {
-    return GeographicLocation(
-      latitude: location.latitude,
-      longitude: location.longitude,
-      altitude: 0,
-    );
+    return AstroUtils.toGeoLocation(location);
   }
 }
 

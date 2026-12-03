@@ -9,6 +9,7 @@ import 'package:jyotish/src/astronomy/planet_position.dart';
 import 'package:jyotish/src/strength/relationship.dart';
 import 'package:jyotish/src/models/vedic_chart.dart';
 import 'package:jyotish/src/astronomy/ephemeris_service.dart';
+import 'package:jyotish/src/astronomy/upagraha_service.dart';
 
 /// Service for calculating Vedic astrology charts.
 class VedicChartService {
@@ -28,6 +29,7 @@ class VedicChartService {
     required GeographicLocation location,
     String houseSystem = 'W', // Whole Sign by default
     bool includeOuterPlanets = false,
+    bool includeUpagrahas = false,
     CalculationFlags? flags,
   }) async {
     try {
@@ -133,7 +135,7 @@ class VedicChartService {
         isCombust: false, // Rahu/Ketu are never combust
       );
 
-      return VedicChart(
+      final baseChart = VedicChart(
         dateTime: dateTime,
         location:
             '${location.latitude.toStringAsFixed(4)}N, ${location.longitude.toStringAsFixed(4)}E',
@@ -145,6 +147,27 @@ class VedicChartService {
         rahu: rahuInfo,
         ketu: ketu,
         calculationFlags: flags,
+        timezone: location.timezone,
+      );
+
+      if (!includeUpagrahas) return baseChart;
+
+      final upagrahas = await UpagrahaService(
+        _ephemerisService,
+      ).calculateUpagrahas(baseChart);
+      return VedicChart(
+        dateTime: baseChart.dateTime,
+        location: baseChart.location,
+        latitude: baseChart.latitude,
+        longitudeCoord: baseChart.longitudeCoord,
+        altitude: baseChart.altitude,
+        houses: baseChart.houses,
+        planets: baseChart.planets,
+        rahu: baseChart.rahu,
+        ketu: baseChart.ketu,
+        calculationFlags: baseChart.calculationFlags,
+        timezone: baseChart.timezone,
+        upagrahas: upagrahas,
       );
     } catch (e, stackTrace) {
       // Re-throw JyotishException subclasses (e.g. PolarRegionException) without wrapping

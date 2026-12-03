@@ -31,6 +31,7 @@ export 'package:jyotish/src/models/graha_yuddha.dart';
 export 'package:jyotish/src/models/prastara_result.dart';
 export 'package:jyotish/src/models/special_lagnas.dart';
 export 'package:jyotish/src/models/compatibility_report.dart';
+export 'package:jyotish/src/models/upagrahas.dart';
 
 // Astronomy
 export 'package:jyotish/src/astronomy/planet_position.dart';
@@ -39,6 +40,7 @@ export 'package:jyotish/src/astronomy/astrology_time_service.dart';
 export 'package:jyotish/src/astronomy/udaya_lagna_service.dart';
 export 'package:jyotish/src/astronomy/special_lagnas_service.dart';
 export 'package:jyotish/src/astronomy/eclipse_service.dart';
+export 'package:jyotish/src/astronomy/upagraha_service.dart';
 export 'package:jyotish/src/astronomy/jyotish_compute.dart';
 
 // Analysis
@@ -69,6 +71,8 @@ export 'package:jyotish/src/panchanga/panchanga_service.dart';
 export 'package:jyotish/src/panchanga/masa.dart';
 export 'package:jyotish/src/panchanga/masa_service.dart';
 export 'package:jyotish/src/panchanga/nakshatra.dart';
+export 'package:jyotish/src/panchanga/vratha.dart';
+export 'package:jyotish/src/panchanga/vratha_service.dart';
 
 // Systems
 export 'package:jyotish/src/systems/dasha.dart';
@@ -105,6 +109,8 @@ export 'package:jyotish/src/muhurta/ritual_service.dart';
 export 'package:jyotish/src/muhurta/vedic_time.dart';
 export 'package:jyotish/src/muhurta/vedic_clock.dart';
 export 'package:jyotish/src/muhurta/muhurta_scoring_service.dart';
+export 'package:jyotish/src/muhurta/pancha_pakshi.dart';
+export 'package:jyotish/src/muhurta/pancha_pakshi_service.dart';
 
 // Transit
 export 'package:jyotish/src/transit/transit.dart';

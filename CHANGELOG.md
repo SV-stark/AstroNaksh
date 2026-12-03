@@ -2,6 +2,26 @@
 
 All notable changes to AstroNaksh are documented in this file.
 
+## [Unreleased] - 2026-12-03
+
+### Added
+- **Upagrahas & Special Points (Togglable)**:
+  - Added `includeUpagrahas` toggle to `ChartCustomization` and `SettingsScreen`, wired through `KPChartService.generateCompleteChart` (`calculateVedicChart(..., includeUpagrahas: ...)`).
+  - Added **Special Points (Sphutas & Bindus)** (`Bhrigu Bindu`, `Yogi`, `Avayogi`, `Sahayogi`, `Beeja`, `Kshetra Sphuta`) and **Upagrahas** (5 Aprakasha + `Gulika`, `Mandi`, `Kaala`, `Mrityu`, `Artha Prahara`, `Yamaghantaka`) cards to `DetailsTab`.
+- **Pancha Pakshi Shastra (`PanchangPanchaPakshiTab`)**:
+  - Added `getPanchaPakshiSchedule` to `PanchangService` and wired a dedicated **Pancha Pakshi** tab in `PanchangScreen` with Birth Bird selector, current-Yama badge, and 5 Day + 5 Night Yamas.
+- **Vratha / Festival & Sankranti Calculator (`PanchangVrathasTab`)**:
+  - Added `getNextSankranti` and `getMonthlyVrathas` to `PanchangService` and wired a **Vrathas** tab in `PanchangScreen` displaying the next Solar Sankranti ingress timestamp and monthly Ekadashi, Pradosham, Sankashti/Vinayaka Chaturthi, Amavasya, Purnima, Masa Shivaratri, and Durgashtami dates.
+
+### Fixed
+- **Timezone & Rise/Set Accuracy Across Services**:
+  - Added `AstroUtils.resolveTimezone`, `AstroUtils.toGeoLocation`, and `AstroUtils.toLocalTime` (via `lat_lng_to_timezone`) and updated `PanchangService`, `PanchangScreen`, `GowriPanchangaService`, `KPChartService`, `BirthDetailsService`, `ShadbalaCalculator`, `LifePredictionService`, `RashiphalService`, `SarvatobhadraService`, and `TransitAnalysis` so local wall-clock times are no longer evaluated as UTC.
+  - Updated `PanchangService.getPanchang` to use `panchanga.sunrise`, `panchanga.sunset`, `panchanga.moonrise`, and `panchanga.moonset` directly, removing the LMT (`longitude / 15 * 60`) offset bug, and enabled `hinduRising: true` on `getSunriseSunset` calls.
+- **CustomChartService Double-Ayanamsa & Node Fix**:
+  - Fixed `CustomChartService.calculateChart` so `overrideAyanamsa` recovers tropical longitude (`+ lahiriAyanamsa`) before subtracting `overrideAyanamsa`, and respected `useTrueNode` for Rahu.
+- **Synced `packages/jyotish` Core**:
+  - Updated `packages/jyotish/lib` with Hindu-rising defaults, 1/15th-daytime Durmuhurtam alignment, Ashtottari group-span balance, Narayana 4-tier Jaimini strength, Shadbala MC/IC Dig Bala, and all new `jyotish` exports in `core.dart`.
+
 ## [Unreleased] - 2026-12-02
 
 ### 🔭 Newly Wired Jyotish Features & Full-App Celestial Polish

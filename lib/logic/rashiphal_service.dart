@@ -1,5 +1,6 @@
 import 'package:jyotish/core.dart';
 
+import '../core/astro_utils.dart';
 import '../core/ephemeris_manager.dart';
 import '../core/rashiphal_rules.dart';
 import '../data/models.dart';
@@ -221,11 +222,7 @@ class RashiphalService {
   ) async {
     await EphemerisManager.ensureEphemerisData();
 
-    final geoLoc = GeographicLocation(
-      latitude: location.latitude,
-      longitude: location.longitude,
-      altitude: 0,
-    );
+    final geoLoc = AstroUtils.toGeoLocation(location);
 
     // 1. Current planetary positions via ephemeris
     final transitVedicChart = await _jyotish.calculateVedicChart(

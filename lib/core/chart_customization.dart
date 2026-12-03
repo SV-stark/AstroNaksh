@@ -130,6 +130,10 @@ class ChartCustomization {
       json['includeOuterPlanets'],
       fallback: false,
     );
+    settings.includeUpagrahas = _readBool(
+      json['includeUpagrahas'],
+      fallback: false,
+    );
 
     settings.horaMethod = HoraMethod.values.firstWhere(
       (e) => e.toString() == json['horaMethod'],
@@ -307,8 +311,9 @@ class ChartCustomization {
   bool includeSpecialAspects = true;
   bool includeNodesInAspects = true;
 
-  // Outer Planets
+  // Outer Planets & Upagrahas
   bool includeOuterPlanets = false;
+  bool includeUpagrahas = false;
 
   // Notification Settings
   // Using hours and minutes instead of TimeOfDay to remove Material dependency
@@ -373,6 +378,7 @@ class ChartCustomization {
       'includeSpecialAspects': includeSpecialAspects,
       'includeNodesInAspects': includeNodesInAspects,
       'includeOuterPlanets': includeOuterPlanets,
+      'includeUpagrahas': includeUpagrahas,
       'horaMethod': horaMethod.toString(),
       'drekkanaMethod': drekkanaMethod.toString(),
       'navamshaMethod': navamshaMethod.toString(),
@@ -428,6 +434,7 @@ class ChartCustomization {
     includeSpecialAspects = true;
     includeNodesInAspects = true;
     includeOuterPlanets = false;
+    includeUpagrahas = false;
     horaMethod = HoraMethod.parashara;
     drekkanaMethod = DrekkanaMethod.parashara;
     navamshaMethod = NavamshaMethod.parashara;
@@ -482,6 +489,7 @@ class ChartCustomization {
     bool? includeSpecialAspects,
     bool? includeNodesInAspects,
     bool? includeOuterPlanets,
+    bool? includeUpagrahas,
     HoraMethod? horaMethod,
     DrekkanaMethod? drekkanaMethod,
     NavamshaMethod? navamshaMethod,
@@ -541,6 +549,7 @@ class ChartCustomization {
         includeNodesInAspects ?? this.includeNodesInAspects;
     result.includeOuterPlanets =
         includeOuterPlanets ?? this.includeOuterPlanets;
+    result.includeUpagrahas = includeUpagrahas ?? this.includeUpagrahas;
     result.horaMethod = horaMethod ?? this.horaMethod;
     result.drekkanaMethod = drekkanaMethod ?? this.drekkanaMethod;
     result.navamshaMethod = navamshaMethod ?? this.navamshaMethod;

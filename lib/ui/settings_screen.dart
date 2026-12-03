@@ -457,6 +457,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 (v) => setState(() => _settings.includeOuterPlanets = v),
               ),
               _buildListTileToggle(
+                'Include Upagrahas & Special Points (Mandi, Gulika, Yogi)',
+                _settings.includeUpagrahas,
+                (v) => setState(() => _settings.includeUpagrahas = v),
+              ),
+              _buildListTileToggle(
                 'Include Special Aspects (Mars, Jupiter, Saturn)',
                 _settings.includeSpecialAspects,
                 (v) => setState(() => _settings.includeSpecialAspects = v),

@@ -1,10 +1,11 @@
 // ignore_for_file: avoid_slow_async_io, unawaited_futures, deprecated_member_use, sort_constructors_first, implementation_imports
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:jyotish/astronomy.dart';
-import 'package:jyotish/core.dart';
 import 'package:jyotish/muhurta.dart';
 import 'package:jyotish/panchanga.dart';
 import 'package:jyotish/transit.dart';
+
+import '../core/astro_utils.dart';
 
 import '../core/ephemeris_manager.dart';
 import '../core/utils/formatters.dart';
@@ -39,6 +40,10 @@ class _PanchangScreenState extends State<PanchangScreen> {
   bool _isLoading = false;
   PanchakStatus? _panchak;
   List<UdayaLagnaPeriod> _udayaLagnas = [];
+  PakshiBird _selectedBird = PakshiBird.vulture;
+  PanchaPakshiSchedule? _panchaPakshi;
+  SankrantiInfo? _nextSankranti;
+  List<VrathaOccurrence> _vrathas = [];
 
   // Tab state
   int _selectedTabIndex = 0;
@@ -106,13 +111,14 @@ class _PanchangScreenState extends State<PanchangScreen> {
         location,
       );
 
+      final geoLoc = AstroUtils.toGeoLocation(
+        location,
+        timezone: _selectedCity?.timezone,
+      );
+
       final gowri = await EphemerisManager.jyotish.getCurrentGowriPanchangam(
         dateTime: _selectedDate,
-        location: GeographicLocation(
-          latitude: location.latitude,
-          longitude: location.longitude,
-          altitude: 0,
-        ),
+        location: geoLoc,
       );
 
       final moonPhase = await _panchangService.getMoonPhaseDetails(
@@ -129,10 +135,10 @@ class _PanchangScreenState extends State<PanchangScreen> {
         PanchangInauspicious(
           name: 'Night Rahukalam',
           startTime: AppFormatters.formatTime(
-            nightInauspicious.rahuKaal.start.toLocal(),
+            AstroUtils.toLocalTime(nightInauspicious.rahuKaal.start, geoLoc),
           ),
           endTime: AppFormatters.formatTime(
-            nightInauspicious.rahuKaal.end.toLocal(),
+            AstroUtils.toLocalTime(nightInauspicious.rahuKaal.end, geoLoc),
           ),
         ),
       );
@@ -140,10 +146,10 @@ class _PanchangScreenState extends State<PanchangScreen> {
         PanchangInauspicious(
           name: 'Night Gulikalam',
           startTime: AppFormatters.formatTime(
-            nightInauspicious.gulikaKaal.start.toLocal(),
+            AstroUtils.toLocalTime(nightInauspicious.gulikaKaal.start, geoLoc),
           ),
           endTime: AppFormatters.formatTime(
-            nightInauspicious.gulikaKaal.end.toLocal(),
+            AstroUtils.toLocalTime(nightInauspicious.gulikaKaal.end, geoLoc),
           ),
         ),
       );
@@ -151,10 +157,10 @@ class _PanchangScreenState extends State<PanchangScreen> {
         PanchangInauspicious(
           name: 'Night Yamagandam',
           startTime: AppFormatters.formatTime(
-            nightInauspicious.yamagandam.start.toLocal(),
+            AstroUtils.toLocalTime(nightInauspicious.yamagandam.start, geoLoc),
           ),
           endTime: AppFormatters.formatTime(
-            nightInauspicious.yamagandam.end.toLocal(),
+            AstroUtils.toLocalTime(nightInauspicious.yamagandam.end, geoLoc),
           ),
         ),
       );
@@ -166,10 +172,7 @@ class _PanchangScreenState extends State<PanchangScreen> {
 
       final eclipseData = await EphemerisManager.service.getEclipseData(
         date: _selectedDate,
-        location: GeographicLocation(
-          latitude: location.latitude,
-          longitude: location.longitude,
-        ),
+        location: geoLoc,
       );
 
       final specialYogas = await _panchangService.getSpecialYogas(
@@ -196,19 +199,13 @@ class _PanchangScreenState extends State<PanchangScreen> {
       try {
         final transitChart = await EphemerisManager.jyotish.calculateVedicChart(
           dateTime: _selectedDate,
-          location: GeographicLocation(
-            latitude: _selectedCity!.latitude,
-            longitude: _selectedCity!.longitude,
-          ),
+          location: geoLoc,
         );
         final specialTransits = await EphemerisManager.jyotish
             .calculateSpecialTransits(
               natalChart: transitChart,
               checkDate: _selectedDate,
-              location: GeographicLocation(
-                latitude: _selectedCity!.latitude,
-                longitude: _selectedCity!.longitude,
-              ),
+              location: geoLoc,
             );
         if (mounted) {
           setState(() {
@@ -231,14 +228,35 @@ class _PanchangScreenState extends State<PanchangScreen> {
         final udayaLagnas = await EphemerisManager.jyotish.udayaLagna
             .calculateUdayaLagnas(
               date: _selectedDate,
-              location: GeographicLocation(
-                latitude: _selectedCity!.latitude,
-                longitude: _selectedCity!.longitude,
-              ),
+              location: geoLoc,
               sunrise: sunriseApprox,
             );
         if (mounted) {
           setState(() => _udayaLagnas = udayaLagnas);
+        }
+      } catch (_) {}
+
+      // Load Pancha Pakshi & Monthly Vrathas/Sankranti
+      try {
+        final pp = await _panchangService.getPanchaPakshiSchedule(
+          dateTime: _selectedDate,
+          location: location,
+          birthBird: _selectedBird,
+        );
+        final nextSk = await _panchangService.getNextSankranti(
+          startDate: _selectedDate,
+          location: location,
+        );
+        final vrathas = await _panchangService.getMonthlyVrathas(
+          date: _selectedDate,
+          location: location,
+        );
+        if (mounted) {
+          setState(() {
+            _panchaPakshi = pp;
+            _nextSankranti = nextSk;
+            _vrathas = vrathas;
+          });
         }
       } catch (_) {}
     } catch (e) {
@@ -723,6 +741,24 @@ class _PanchangScreenState extends State<PanchangScreen> {
                                       onTap: () =>
                                           setState(() => _selectedTabIndex = 9),
                                     ),
+                                    const SizedBox(width: 8),
+                                    _buildTabButton(
+                                      icon: FluentIcons.brightness,
+                                      label: 'Pancha Pakshi',
+                                      isSelected: _selectedTabIndex == 10,
+                                      onTap: () => setState(
+                                        () => _selectedTabIndex = 10,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    _buildTabButton(
+                                      icon: FluentIcons.calendar_agenda,
+                                      label: 'Vrathas',
+                                      isSelected: _selectedTabIndex == 11,
+                                      onTap: () => setState(
+                                        () => _selectedTabIndex = 11,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -821,6 +857,42 @@ class _PanchangScreenState extends State<PanchangScreen> {
                         child: PanchangUdayaLagnaTab(
                           periods: _udayaLagnas,
                           isLoading: _isLoading,
+                        ),
+                      ),
+                    )
+                  else if (_selectedTabIndex == 10)
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                      sliver: SliverToBoxAdapter(
+                        child: PanchangPanchaPakshiTab(
+                          schedule: _panchaPakshi,
+                          selectedBird: _selectedBird,
+                          onBirdChanged: (bird) async {
+                            setState(() => _selectedBird = bird);
+                            if (_selectedCity != null) {
+                              final loc = Location(
+                                latitude: _selectedCity!.latitude,
+                                longitude: _selectedCity!.longitude,
+                              );
+                              final pp = await _panchangService
+                                  .getPanchaPakshiSchedule(
+                                    dateTime: _selectedDate,
+                                    location: loc,
+                                    birthBird: bird,
+                                  );
+                              if (mounted) setState(() => _panchaPakshi = pp);
+                            }
+                          },
+                        ),
+                      ),
+                    )
+                  else if (_selectedTabIndex == 11)
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                      sliver: SliverToBoxAdapter(
+                        child: PanchangVrathasTab(
+                          nextSankranti: _nextSankranti,
+                          vrathas: _vrathas,
                         ),
                       ),
                     ),

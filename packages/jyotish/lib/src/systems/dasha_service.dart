@@ -747,7 +747,7 @@ class DashaService {
         : seventhSign;
 
     final sequence = <Rashi>[];
-    final isOdd = startingSign.number % 2 != 0;
+    final isOdd = startingSign.isOdd;
     for (var i = 0; i < 12; i++) {
       final idx = isOdd
           ? (startingSign.number + i) % 12
@@ -944,21 +944,31 @@ class DashaService {
 
     final groups = [4, 3, 4, 3, 3, 3, 3, 4];
     int startingLordIndex = 0;
+    int groupStartRelativeNak = 0;
+    int groupSize = 4;
     int sum = 0;
     for (var i = 0; i < groups.length; i++) {
+      final prevSum = sum;
       sum += groups[i];
       if (relativeNakIndex < sum) {
         startingLordIndex = i;
+        groupStartRelativeNak = prevSum;
+        groupSize = groups[i];
         break;
       }
     }
 
     final firstDashaYears =
         ashtottariYears[ashtottariSequence[startingLordIndex]] ?? 6.0;
+    final elapsedNakshatrasInGroup = relativeNakIndex - groupStartRelativeNak;
+    final elapsedDegreesInGroup =
+        elapsedNakshatrasInGroup * nakshatraWidth +
+        (moonLongitude % nakshatraWidth);
+    final totalGroupDegrees = groupSize * nakshatraWidth;
     final balanceDays =
         firstDashaYears *
         resolvedYearLength *
-        (1.0 - (moonLongitude % nakshatraWidth / nakshatraWidth));
+        (1.0 - (elapsedDegreesInGroup / totalGroupDegrees));
 
     final mahadashas = <DashaPeriod>[];
     var currentDate = chart.dateTime;
@@ -1287,25 +1297,75 @@ class DashaService {
     };
   }
 
+  /// Evaluates Jaimini Rashi strength using the standard 4-tier hierarchy:
+  /// 1. Number of planets occupying the sign (including Rahu/Ketu).
+  /// 2. Rashi Drishti (sign aspects) from Jupiter, Mercury, or the sign's lord.
+  /// 3. Lord's dignity (exalted/own/moolatrikona), Atmakaraka placement, and
+  ///    sign modality (Dual > Fixed > Movable).
+  /// 4. Higher degree in sign of the sign's lord (tie-breaker).
   double _calculateSignSourceStrength(Rashi sign, VedicChart chart) {
-    var strength = 0.0;
-    strength +=
-        chart.planets.values
-            .where((p) => Rashi.fromLongitude(p.longitude) == sign)
-            .length *
-        10.0;
+    // Tier 1: Planet count in sign (traditional + Rahu/Ketu)
+    var occupantCount = chart.planets.values
+        .where((p) => Rashi.fromLongitude(p.longitude) == sign)
+        .length;
+    if (Rashi.fromLongitude(chart.rahu.longitude) == sign) occupantCount++;
+    if (Rashi.fromLongitude(chart.ketu.longitude) == sign) occupantCount++;
+
+    // Tier 2: Rashi Drishti from Jupiter, Mercury, and the sign's lord
     final lord = _getSignLordAdvanced(sign, chart);
+    final beneficsAndLord = <Planet>{Planet.jupiter, Planet.mercury, lord};
+    var aspectCount = 0;
+    for (final p in beneficsAndLord) {
+      final pInfo = chart.getPlanet(p);
+      if (pInfo == null) continue;
+      final pSign = Rashi.fromLongitude(pInfo.longitude);
+      if (_hasRashiDrishti(pSign, sign)) {
+        aspectCount++;
+      }
+    }
+
+    // Tier 3: Lord dignity, Atmakaraka, and modality (Dual > Fixed > Movable)
+    var tier3 = 0.0;
     final lordInfo = chart.getPlanet(lord);
     if (lordInfo != null) {
-      if (lordInfo.dignity == PlanetaryDignity.exalted) strength += 20.0;
-      if (lordInfo.dignity == PlanetaryDignity.ownSign) strength += 15.0;
+      if (lordInfo.dignity == PlanetaryDignity.exalted) tier3 += 30.0;
+      if (lordInfo.dignity == PlanetaryDignity.moolaTrikona) tier3 += 25.0;
+      if (lordInfo.dignity == PlanetaryDignity.ownSign) tier3 += 20.0;
     }
     final ak = _getAtmakaraka(chart);
     final akInfo = chart.getPlanet(ak);
     if (akInfo != null && Rashi.fromLongitude(akInfo.longitude) == sign) {
-      strength += 50.0;
+      tier3 += 15.0;
     }
-    return strength;
+    // Dual (2,5,8,11) > Fixed (1,4,7,10) > Movable (0,3,6,9)
+    final modality = sign.number % 3;
+    tier3 += switch (modality) {
+      2 => 3.0, // Dual
+      1 => 2.0, // Fixed
+      _ => 1.0, // Movable
+    };
+
+    // Tier 4: Higher degree in sign of the lord
+    final lordDeg = lordInfo != null ? (lordInfo.longitude % 30.0) : 0.0;
+
+    return occupantCount * 1000.0 +
+        aspectCount * 100.0 +
+        tier3 +
+        lordDeg * 0.01;
+  }
+
+  /// Jaimini Rashi Drishti: Movable aspects Fixed (except adjacent),
+  /// Fixed aspects Movable (except adjacent), Dual aspects other Dual signs.
+  bool _hasRashiDrishti(Rashi from, Rashi to) {
+    if (from == to) return false;
+    final fromMod = from.number % 3; // 0=Movable, 1=Fixed, 2=Dual
+    final toMod = to.number % 3;
+    if (fromMod == 2) return toMod == 2;
+    if (fromMod == 0) {
+      return toMod == 1 && (from.number + 1) % 12 != to.number;
+    }
+    // fromMod == 1 (Fixed)
+    return toMod == 0 && (from.number + 11) % 12 != to.number;
   }
 
   Planet _getAtmakaraka(VedicChart chart) {

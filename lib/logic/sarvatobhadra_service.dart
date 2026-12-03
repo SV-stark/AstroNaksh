@@ -1,6 +1,7 @@
 import 'package:jyotish/core.dart';
 import 'package:jyotish/transit.dart';
 
+import '../core/astro_utils.dart';
 import '../core/ephemeris_manager.dart';
 import '../data/models.dart';
 
@@ -17,9 +18,9 @@ class SarvatobhadraServiceWrapper {
 
     final transitChart = await _jyotish.calculateVedicChart(
       dateTime: transitDate,
-      location: GeographicLocation(
-        latitude: chartData.birthData.location.latitude,
-        longitude: chartData.birthData.location.longitude,
+      location: AstroUtils.toGeoLocation(
+        chartData.birthData.location,
+        timezone: chartData.birthData.timezone,
       ),
     );
 

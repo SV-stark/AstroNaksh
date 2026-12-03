@@ -1,10 +1,55 @@
+import 'package:jyotish/astronomy.dart';
 import 'package:jyotish/core.dart';
+import 'package:lat_lng_to_timezone/lat_lng_to_timezone.dart' as tzlookup;
+
+import '../data/models/location.dart';
 
 /// Centralized astrology constants and utilities.
 /// Single source of truth for planetary data to eliminate duplication
 /// across the codebase (DP1, DP2, DP3, DP4, DP5, DP7).
 class AstroUtils {
   AstroUtils._();
+
+  /// Resolves an IANA timezone for [latitude]/[longitude], falling back to
+  /// [preferredTimezone] when non-empty.
+  static String resolveTimezone(
+    double latitude,
+    double longitude, {
+    String? preferredTimezone,
+  }) {
+    if (preferredTimezone != null && preferredTimezone.trim().isNotEmpty) {
+      return preferredTimezone.trim();
+    }
+    try {
+      final tz = tzlookup.latLngToTimezoneString(latitude, longitude);
+      if (tz.isNotEmpty) return tz;
+    } catch (_) {}
+    return 'UTC';
+  }
+
+  /// Builds a [GeographicLocation] with resolved IANA timezone.
+  static GeographicLocation toGeoLocation(
+    Location location, {
+    String? timezone,
+    double altitude = 0.0,
+  }) {
+    return GeographicLocation(
+      latitude: location.latitude,
+      longitude: location.longitude,
+      altitude: altitude,
+      timezone: resolveTimezone(
+        location.latitude,
+        location.longitude,
+        preferredTimezone: timezone,
+      ),
+    );
+  }
+
+  /// Converts a UTC [DateTime] to the local wall-clock time of [geoLoc].
+  static DateTime toLocalTime(DateTime dt, GeographicLocation geoLoc) {
+    final tz = geoLoc.timezone ?? 'UTC';
+    return AstrologyTimeService.utcToLocal(dt.isUtc ? dt : dt.toUtc(), tz);
+  }
 
   /// Sign names in order (Aries = 0 through Pisces = 11).
   static const signNames = [

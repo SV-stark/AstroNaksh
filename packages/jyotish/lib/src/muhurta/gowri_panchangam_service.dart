@@ -114,6 +114,7 @@ class GowriPanchangamService {
     final sunriseSunset = await _ephemerisService.getSunriseSunset(
       date: dateTime,
       location: location,
+      hinduRising: true,
     );
 
     final sunrise = sunriseSunset.$1;
@@ -129,6 +130,7 @@ class GowriPanchangamService {
       final prevInfo = await _ephemerisService.getSunriseSunset(
         date: prevDate,
         location: location,
+        hinduRising: true,
       );
       if (prevInfo.$1 != null) {
         effectiveSunrise = prevInfo.$1!;
@@ -143,6 +145,7 @@ class GowriPanchangamService {
       final nextInfo = await _ephemerisService.getSunriseSunset(
         date: nextDate,
         location: location,
+        hinduRising: true,
       );
       final nextSunrise =
           nextInfo.$1 ?? effectiveSunrise.add(const Duration(hours: 24));

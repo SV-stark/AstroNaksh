@@ -2154,6 +2154,10 @@ class Jyotish {
     required DateTime sunrise,
     required DateTime sunset,
     required GeographicLocation location,
+    List<(int tithiNumber, DateTime start, DateTime end)>? tithiPeriods,
+    List<(int nakshatraNumber, DateTime start, DateTime end)>? nakshatraPeriods,
+    List<(int nakshatraNumber, DateTime start, DateTime end)>?
+    sunNakshatraPeriods,
   }) {
     _ensureInitialized();
 
@@ -2163,6 +2167,9 @@ class Jyotish {
         sunrise: sunrise,
         sunset: sunset,
         location: location,
+        tithiPeriods: tithiPeriods,
+        nakshatraPeriods: nakshatraPeriods,
+        sunNakshatraPeriods: sunNakshatraPeriods,
       );
     } catch (e) {
       if (e is JyotishException) rethrow;
@@ -2255,17 +2262,19 @@ class Jyotish {
     );
   }
 
-  /// Gets inauspicious periods (Rahukalam, Gulikalam, Yamagandam) for a day.
+  /// Gets inauspicious periods (Rahukalam, Gulikalam, Yamagandam, Durmuhurtam, and optional Varjyam) for a day.
   InauspiciousPeriods getInauspiciousPeriods({
     required DateTime date,
     required DateTime sunrise,
     required DateTime sunset,
+    List<(int nakshatraNumber, DateTime start, DateTime end)>? nakshatraPeriods,
   }) {
     _ensureInitialized();
     return _muhurtaService!.getInauspiciousPeriods(
       date: date,
       sunrise: sunrise,
       sunset: sunset,
+      nakshatraPeriods: nakshatraPeriods,
     );
   }
 
@@ -3965,6 +3974,603 @@ class Jyotish {
   RitualElements calculateRitualElements({required Panchanga panchanga}) {
     _ensureInitialized();
     return _ritualService!.calculateRitualElements(panchanga: panchanga);
+  }
+
+  // ============================================================
+  // EXTENDED DAY PANCHANG & CALENDAR EPOCHS
+  // ============================================================
+
+  /// Gets the end time of the current Karana.
+  Future<DateTime> getKaranaEndTime({
+    required DateTime dateTime,
+    required GeographicLocation location,
+  }) {
+    _ensureInitialized();
+    return _panchangaService!.getKaranaEndTime(
+      dateTime: dateTime,
+      location: location,
+    );
+  }
+
+  /// Gets the exact junction of a specific Karana (1-60).
+  Future<DateTime> getKaranaJunction({
+    required int targetKaranaNumber,
+    required DateTime startFrom,
+    required GeographicLocation location,
+  }) {
+    _ensureInitialized();
+    return _panchangaService!.getKaranaJunction(
+      targetKaranaNumber: targetKaranaNumber,
+      startFrom: startFrom,
+      location: location,
+    );
+  }
+
+  /// Calculates Dinamana, Ratrimana, and Madhyahna for a Panchang day.
+  Future<DayNightMetrics> calculateDayNightMetrics({
+    required DateTime date,
+    required GeographicLocation location,
+  }) {
+    _ensureInitialized();
+    return _panchangaService!.calculateDayNightMetrics(
+      date: date,
+      location: location,
+    );
+  }
+
+  /// Calculates Vijaya Muhurta (11th of 15 daytime Muhurtas).
+  Future<PanchangaTimePeriod> calculateVijayaMuhurta({
+    required DateTime date,
+    required GeographicLocation location,
+  }) {
+    _ensureInitialized();
+    return _panchangaService!.calculateVijayaMuhurta(
+      date: date,
+      location: location,
+    );
+  }
+
+  /// Calculates Godhuli Muhurta (24-minute window centered on sunset).
+  Future<PanchangaTimePeriod> calculateGodhuliMuhurta({
+    required DateTime date,
+    required GeographicLocation location,
+  }) {
+    _ensureInitialized();
+    return _panchangaService!.calculateGodhuliMuhurta(
+      date: date,
+      location: location,
+    );
+  }
+
+  /// Calculates Pratah Sandhya (pre-sunrise twilight period).
+  Future<PanchangaTimePeriod> calculatePratahSandhya({
+    required DateTime date,
+    required GeographicLocation location,
+  }) {
+    _ensureInitialized();
+    return _panchangaService!.calculatePratahSandhya(
+      date: date,
+      location: location,
+    );
+  }
+
+  /// Calculates Sayahna Sandhya (post-sunset twilight period).
+  Future<PanchangaTimePeriod> calculateSayahnaSandhya({
+    required DateTime date,
+    required GeographicLocation location,
+  }) {
+    _ensureInitialized();
+    return _panchangaService!.calculateSayahnaSandhya(
+      date: date,
+      location: location,
+    );
+  }
+
+  /// Calculates Nishita Muhurta (8th of 15 nighttime Muhurtas).
+  Future<PanchangaTimePeriod> calculateNishitaMuhurta({
+    required DateTime date,
+    required GeographicLocation location,
+  }) {
+    _ensureInitialized();
+    return _panchangaService!.calculateNishitaMuhurta(
+      date: date,
+      location: location,
+    );
+  }
+
+  /// Lists all Tithi transitions from sunrise to next sunrise.
+  Future<List<PanchangaTransition<TithiInfo>>> getDailyTithiTransitions({
+    required DateTime date,
+    required GeographicLocation location,
+  }) {
+    _ensureInitialized();
+    return _panchangaService!.getDailyTithiTransitions(
+      date: date,
+      location: location,
+    );
+  }
+
+  /// Lists all Karana transitions from sunrise to next sunrise.
+  Future<List<PanchangaTransition<KaranaInfo>>> getDailyKaranaTransitions({
+    required DateTime date,
+    required GeographicLocation location,
+  }) {
+    _ensureInitialized();
+    return _panchangaService!.getDailyKaranaTransitions(
+      date: date,
+      location: location,
+    );
+  }
+
+  /// Lists all Moon Nakshatra transitions from sunrise to next sunrise.
+  Future<List<PanchangaTransition<NakshatraInfo>>>
+  getDailyNakshatraTransitions({
+    required DateTime date,
+    required GeographicLocation location,
+  }) {
+    _ensureInitialized();
+    return _panchangaService!.getDailyNakshatraTransitions(
+      date: date,
+      location: location,
+    );
+  }
+
+  /// Lists all Moon Nakshatra Pada transitions from sunrise to next sunrise.
+  Future<List<PanchangaTransition<NakshatraInfo>>>
+  getDailyNakshatraPadaTransitions({
+    required DateTime date,
+    required GeographicLocation location,
+  }) {
+    _ensureInitialized();
+    return _panchangaService!.getDailyNakshatraPadaTransitions(
+      date: date,
+      location: location,
+    );
+  }
+
+  /// Lists all Yoga transitions from sunrise to next sunrise.
+  Future<List<PanchangaTransition<YogaInfo>>> getDailyYogaTransitions({
+    required DateTime date,
+    required GeographicLocation location,
+  }) {
+    _ensureInitialized();
+    return _panchangaService!.getDailyYogaTransitions(
+      date: date,
+      location: location,
+    );
+  }
+
+  /// Lists all Surya Nakshatra transitions from sunrise to next sunrise.
+  Future<List<PanchangaTransition<NakshatraInfo>>>
+  getDailySuryaNakshatraTransitions({
+    required DateTime date,
+    required GeographicLocation location,
+  }) {
+    _ensureInitialized();
+    return _panchangaService!.getDailySuryaNakshatraTransitions(
+      date: date,
+      location: location,
+    );
+  }
+
+  /// Gets the Drik Ritu (tropical solar season).
+  Future<Ritu> getDrikRitu({
+    required DateTime dateTime,
+    required GeographicLocation location,
+  }) {
+    _ensureInitialized();
+    return _masaService!.getDrikRitu(dateTime: dateTime, location: location);
+  }
+
+  /// Gets the Vedic Ayana (sidereal solar half-year).
+  Future<Ayana> getVedicAyana({
+    required DateTime dateTime,
+    required GeographicLocation location,
+  }) {
+    _ensureInitialized();
+    return _masaService!.getVedicAyana(dateTime: dateTime, location: location);
+  }
+
+  /// Gets astronomical epochs and parallel calendar dates (Kaliyuga, Kali Ahargana,
+  /// JD, MJD, Rata Die, Julian Date, National Civil & Nirayana Dates).
+  Future<CalendarEpochs> getCalendarEpochs({
+    required DateTime dateTime,
+    required GeographicLocation location,
+  }) {
+    _ensureInitialized();
+    return _masaService!.getCalendarEpochs(
+      dateTime: dateTime,
+      location: location,
+    );
+  }
+
+  /// Gets the 10-lord Mantri Mandala (Dashadhikari) for the Samvat year.
+  Future<MantriMandala> getMantriMandala({
+    required int gregorianYear,
+    required GeographicLocation location,
+  }) {
+    _ensureInitialized();
+    return _masaService!.getMantriMandala(
+      gregorianYear: gregorianYear,
+      location: location,
+    );
+  }
+
+  /// Calculates the Rashi and exact Nakshatra Padas experiencing Ashtama Chandra.
+  AshtamaChandraInfo calculateAshtamaChandra({
+    required NakshatraInfo currentMoonNakshatra,
+  }) {
+    _ensureInitialized();
+    return _panchangStrengthService!.calculateAshtamaChandra(
+      currentMoonNakshatra: currentMoonNakshatra,
+    );
+  }
+
+  /// Calculates 28-fold Anandadi Yoga.
+  AnandadiYogaInfo getAnandadiYoga({
+    required int weekday,
+    required int nakshatra28Index,
+  }) {
+    _ensureInitialized();
+    return _ritualService!.getAnandadiYoga(
+      weekday: weekday,
+      nakshatra28Index: nakshatra28Index,
+    );
+  }
+
+  /// Calculates Tamil Yoga (Amrita / Siddha / Marana).
+  TamilYogaType getTamilYoga({
+    required int weekday,
+    required int nakshatraNumber,
+  }) {
+    _ensureInitialized();
+    return _ritualService!.getTamilYoga(
+      weekday: weekday,
+      nakshatraNumber: nakshatraNumber,
+    );
+  }
+
+  /// Calculates Jeevanama (vitality index) relative to Surya Nakshatra.
+  JeevanamaLevel getJeevanama({
+    required int sunNakshatraNumber,
+    required int moonNakshatraNumber,
+  }) {
+    _ensureInitialized();
+    return _ritualService!.getJeevanama(
+      sunNakshatraNumber: sunNakshatraNumber,
+      moonNakshatraNumber: moonNakshatraNumber,
+    );
+  }
+
+  /// Calculates Netrama (vision index) relative to Surya Nakshatra.
+  NetramaLevel getNetrama({
+    required int sunNakshatraNumber,
+    required int moonNakshatraNumber,
+  }) {
+    _ensureInitialized();
+    return _ritualService!.getNetrama(
+      sunNakshatraNumber: sunNakshatraNumber,
+      moonNakshatraNumber: moonNakshatraNumber,
+    );
+  }
+
+  /// Calculates Bhadravasa (realm of Bhadra during Vishti Karana).
+  BhadravasaLocation getBhadravasa({
+    required int moonRashiIndex,
+    bool isVishtiKarana = true,
+  }) {
+    _ensureInitialized();
+    return _ritualService!.getBhadravasa(
+      moonRashiIndex: moonRashiIndex,
+      isVishtiKarana: isVishtiKarana,
+    );
+  }
+
+  /// Calculates Nakshatra Shool direction for travel.
+  NakshatraShoolInfo getNakshatraShool({required int nakshatraNumber}) {
+    _ensureInitialized();
+    return _ritualService!.getNakshatraShool(nakshatraNumber: nakshatraNumber);
+  }
+
+  /// Calculates Aadal and Vidaal Yoga windows.
+  List<AadalVidaalYogaPeriod> calculateAadalVidaalYogas({
+    required List<(int nakshatra28Index, DateTime start, DateTime end)>
+    sunNakshatra28Periods,
+    required List<(int nakshatra28Index, DateTime start, DateTime end)>
+    moonNakshatra28Periods,
+  }) {
+    _ensureInitialized();
+    return _muhurtaService!.calculateAadalVidaalYogas(
+      sunNakshatra28Periods: sunNakshatra28Periods,
+      moonNakshatra28Periods: moonNakshatra28Periods,
+    );
+  }
+
+  /// Evaluates Baana (Pancha-baana).
+  BaanaInfo calculateBaana({
+    required int tithiNumber,
+    required int weekday,
+    required int nakshatraNumber,
+    required int lagnaRashiIndex,
+  }) {
+    _ensureInitialized();
+    return _muhurtaService!.calculateBaana(
+      tithiNumber: tithiNumber,
+      weekday: weekday,
+      nakshatraNumber: nakshatraNumber,
+      lagnaRashiIndex: lagnaRashiIndex,
+    );
+  }
+
+  /// Evaluates the 5-day monthly Panchaka period.
+  MonthlyPanchakaInfo calculateMonthlyPanchaka({
+    required double moonLongitude,
+    required int weekday,
+  }) {
+    _ensureInitialized();
+    return _muhurtaService!.calculateMonthlyPanchaka(
+      moonLongitude: moonLongitude,
+      weekday: weekday,
+    );
+  }
+
+  /// Checks whether the Moon is in Vinchhudo (Vrishchika Rashi).
+  bool isVinchhudo({required double moonLongitude}) {
+    _ensureInitialized();
+    return _muhurtaService!.isVinchhudo(moonLongitude: moonLongitude);
+  }
+
+  /// Checks whether a Nakshatra (1-27) is a Ganda Moola Nakshatra.
+  bool isGandaMoolaNakshatra({required int nakshatraNumber}) {
+    _ensureInitialized();
+    return _muhurtaService!.isGandaMoolaNakshatra(
+      nakshatraNumber: nakshatraNumber,
+    );
+  }
+
+  /// Gets Disha Shool (unfavorable travel direction) for a date.
+  DishashoolInfo getDishashool({required DateTime date}) {
+    _ensureInitialized();
+    return _muhurtaService!.getDishashool(date: date);
+  }
+
+  /// Gets Rahu Vasa (residence of Rahu) for a Nakshatra.
+  RahuVasaInfo getRahuVasa({required NakshatraInfo nakshatra}) {
+    _ensureInitialized();
+    return _muhurtaService!.getRahuVasa(nakshatra: nakshatra);
+  }
+
+  /// Gets Chandra Vasa (residence of Moon) from Moon longitude.
+  ChandraVasaInfo getChandraVasa({required double moonLongitude}) {
+    _ensureInitialized();
+    return _muhurtaService!.getChandraVasa(moonLongitude: moonLongitude);
+  }
+
+  /// Evaluates Panchaka Rahita suitability for a Muhurta.
+  PanchakaResult calculatePanchakaRahita({
+    required int tithiNumber,
+    required int weekday,
+    required int nakshatraNumber,
+    required int lagnaRashiIndex,
+  }) {
+    _ensureInitialized();
+    return _muhurtaService!.calculatePanchakaRahita(
+      tithiNumber: tithiNumber,
+      weekday: weekday,
+      nakshatraNumber: nakshatraNumber,
+      lagnaRashiIndex: lagnaRashiIndex,
+    );
+  }
+
+  /// Calculates Varjyam (Thyajya) inauspicious window within a Nakshatra transit.
+  TimePeriod? calculateVarjyam({
+    required NakshatraInfo nakshatra,
+    required DateTime nakshatraStart,
+    required DateTime nakshatraEnd,
+  }) {
+    _ensureInitialized();
+    return _muhurtaService!.calculateVarjyam(
+      nakshatra: nakshatra,
+      nakshatraStart: nakshatraStart,
+      nakshatraEnd: nakshatraEnd,
+    );
+  }
+
+  /// Calculates Amrit Kalam (auspicious 4-Ghati window) within a Nakshatra transit.
+  TimePeriod? calculateAmritKalam({
+    required NakshatraInfo nakshatra,
+    required DateTime nakshatraStart,
+    required DateTime nakshatraEnd,
+  }) {
+    _ensureInitialized();
+    return _muhurtaService!.calculateAmritKalam(
+      nakshatra: nakshatra,
+      nakshatraStart: nakshatraStart,
+      nakshatraEnd: nakshatraEnd,
+    );
+  }
+
+  /// Calculates Durmuhurtam (inauspicious 1/15th-daytime Muhurta windows).
+  List<TimePeriod> calculateDurmuhurtam({
+    required DateTime date,
+    required DateTime sunrise,
+    required DateTime sunset,
+  }) {
+    _ensureInitialized();
+    return _muhurtaService!.calculateDurmuhurtam(
+      date: date,
+      sunrise: sunrise,
+      sunset: sunset,
+    );
+  }
+
+  /// Calculates special Muhurta Yogas (Sarvartha Siddhi, Amrit Siddhi, Guru/Ravi Pushya,
+  /// Dwi/Tri Pushkar, Ravi Yoga, Jwalamukhi Yoga).
+  List<SpecialYoga> calculateSpecialYogas({
+    required DateTime date,
+    required DateTime sunrise,
+    required List<(int tithiNumber, DateTime start, DateTime end)> tithiPeriods,
+    required List<(int nakshatraNumber, DateTime start, DateTime end)>
+    nakshatraPeriods,
+    List<(int nakshatraNumber, DateTime start, DateTime end)>?
+    sunNakshatraPeriods,
+  }) {
+    _ensureInitialized();
+    return _muhurtaService!.calculateSpecialYogas(
+      date: date,
+      sunrise: sunrise,
+      tithiPeriods: tithiPeriods,
+      nakshatraPeriods: nakshatraPeriods,
+      sunNakshatraPeriods: sunNakshatraPeriods,
+    );
+  }
+
+  /// Classifies Tithi occurrence across consecutive sunrises (Normal, Adhika, or Kshaya).
+  Future<TithiOccurrenceType> getTithiOccurrenceType({
+    required DateTime date,
+    required GeographicLocation location,
+  }) {
+    _ensureInitialized();
+    return _panchangaService!.getTithiOccurrenceType(
+      date: date,
+      location: location,
+    );
+  }
+
+  /// Gets the Barhaspatya Samvatsara transition timestamp for [gregorianYear].
+  SamvatsaraTransition getSamvatsaraTransition({required int gregorianYear}) {
+    _ensureInitialized();
+    return _masaService!.getSamvatsaraTransition(gregorianYear: gregorianYear);
+  }
+
+  /// Gets the presiding Homahuti planetary deity (Agni Chakra).
+  Planet getHomahutiDeity({
+    required int weekday,
+    required int nakshatraNumber,
+  }) {
+    _ensureInitialized();
+    return _ritualService!.getHomahutiDeity(
+      weekday: weekday,
+      nakshatraNumber: nakshatraNumber,
+    );
+  }
+
+  /// Calculates Surya Baana from the Sun's sidereal longitude (0-360°).
+  BaanaInfo calculateSuryaBaana({required double sunLongitude}) {
+    _ensureInitialized();
+    return _muhurtaService!.calculateSuryaBaana(sunLongitude: sunLongitude);
+  }
+
+  /// Lists all 1-based birth Nakshatra numbers (1-27) with auspicious Tarabalam.
+  List<int> getGoodTarabalamNakshatras({
+    required NakshatraInfo currentMoonNakshatra,
+  }) {
+    _ensureInitialized();
+    return _panchangStrengthService!.getGoodTarabalamNakshatras(
+      currentMoonNakshatra: currentMoonNakshatra,
+    );
+  }
+
+  /// Lists all Surya Nakshatra Pada transitions during the Panchang day.
+  Future<List<PanchangaTransition<NakshatraInfo>>>
+  getDailySuryaPadaTransitions({
+    required DateTime date,
+    required GeographicLocation location,
+  }) {
+    _ensureInitialized();
+    return _panchangaService!.getDailySuryaPadaTransitions(
+      date: date,
+      location: location,
+    );
+  }
+
+  /// Builds the full sunrise-to-next-sunrise Panchaka Rahita Muhurta schedule
+  /// by intersecting daily Tithi, Nakshatra, and Udaya Lagna transitions.
+  Future<List<PanchakaRahitaPeriod>> getDailyPanchakaRahitaSchedule({
+    required DateTime date,
+    required GeographicLocation location,
+    SiderealMode siderealMode = SiderealMode.lahiri,
+  }) async {
+    _ensureInitialized();
+    final metrics = await calculateDayNightMetrics(
+      date: date,
+      location: location,
+    );
+    final tithis = await getDailyTithiTransitions(
+      date: date,
+      location: location,
+    );
+    final naks = await getDailyNakshatraTransitions(
+      date: date,
+      location: location,
+    );
+    final lagnas = await calculateUdayaLagnas(
+      date: date,
+      location: location,
+      sunrise: metrics.sunrise,
+      siderealMode: siderealMode,
+    );
+
+    final boundaries =
+        <DateTime>{
+              metrics.sunrise,
+              metrics.nextSunrise,
+              for (final t in tithis) ...[t.start, t.end],
+              for (final n in naks) ...[n.start, n.end],
+              for (final l in lagnas) ...[l.startTime, l.endTime],
+            }
+            .where(
+              (dt) =>
+                  !dt.isBefore(metrics.sunrise) &&
+                  !dt.isAfter(metrics.nextSunrise),
+            )
+            .toList()
+          ..sort();
+
+    final vara = await getVara(dateTime: metrics.sunrise, location: location);
+    final weekday1Based = vara.weekday + 1;
+
+    final schedule = <PanchakaRahitaPeriod>[];
+    for (int i = 0; i < boundaries.length - 1; i++) {
+      final start = boundaries[i];
+      final end = boundaries[i + 1];
+      if (!start.isBefore(end)) continue;
+      final mid = start.add(
+        Duration(milliseconds: end.difference(start).inMilliseconds ~/ 2),
+      );
+
+      final tithi = tithis.firstWhere(
+        (t) => !mid.isBefore(t.start) && mid.isBefore(t.end),
+        orElse: () => tithis.last,
+      );
+      final nak = naks.firstWhere(
+        (n) => !mid.isBefore(n.start) && mid.isBefore(n.end),
+        orElse: () => naks.last,
+      );
+      final lagna = lagnas.firstWhere(
+        (l) => !mid.isBefore(l.startTime) && mid.isBefore(l.endTime),
+        orElse: () => lagnas.last,
+      );
+
+      final res = calculatePanchakaRahita(
+        tithiNumber: tithi.value.number,
+        weekday: weekday1Based,
+        nakshatraNumber: nak.value.number,
+        lagnaRashiIndex: lagna.rashiIndex,
+      );
+
+      schedule.add(
+        PanchakaRahitaPeriod(
+          type: res.type,
+          startTime: start,
+          endTime: end,
+          lagnaRashiIndex: lagna.rashiIndex,
+          tithiNumber: tithi.value.number,
+          nakshatraNumber: nak.value.number,
+        ),
+      );
+    }
+    return schedule;
   }
 }
 

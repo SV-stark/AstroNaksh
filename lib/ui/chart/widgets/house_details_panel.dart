@@ -155,9 +155,7 @@ class HouseDetailsPanel extends StatelessWidget {
     final headerWidget = Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: AppStyles.borderOf(context)),
-        ),
+        border: Border(bottom: BorderSide(color: AppStyles.borderOf(context))),
       ),
       child: Row(
         children: [
@@ -212,10 +210,7 @@ class HouseDetailsPanel extends StatelessWidget {
       const SizedBox(height: 14),
 
       // Occupying Planets
-      Text(
-        'Planets in House',
-        style: theme.typography.bodyStrong,
-      ),
+      Text('Planets in House', style: theme.typography.bodyStrong),
       const SizedBox(height: 8),
       if (planets.isEmpty)
         CelestialCard(
@@ -249,10 +244,7 @@ class HouseDetailsPanel extends StatelessWidget {
 
       // Cusp details (only for Rashi/D1)
       if (divisionalChart == null && cuspDegStr.isNotEmpty) ...[
-        Text(
-          'Cusp Information',
-          style: theme.typography.bodyStrong,
-        ),
+        Text('Cusp Information', style: theme.typography.bodyStrong),
         const SizedBox(height: 8),
         CelestialCard(
           padding: const EdgeInsets.all(12),
@@ -279,10 +271,7 @@ class HouseDetailsPanel extends StatelessWidget {
       ],
 
       // House Significations
-      Text(
-        'Significations & Karakatwas',
-        style: theme.typography.bodyStrong,
-      ),
+      Text('Significations & Karakatwas', style: theme.typography.bodyStrong),
       const SizedBox(height: 8),
       CelestialCard(
         padding: const EdgeInsets.all(12),
@@ -331,10 +320,7 @@ class HouseDetailsPanel extends StatelessWidget {
         borderRadius: isMobile
             ? const BorderRadius.vertical(top: Radius.circular(20))
             : const BorderRadius.horizontal(left: Radius.circular(20)),
-        border: Border.all(
-          color: AppStyles.borderOf(context),
-          width: 1,
-        ),
+        border: Border.all(color: AppStyles.borderOf(context), width: 1),
       ),
       child: m.Scaffold(
         backgroundColor: Colors.transparent,

@@ -452,6 +452,22 @@ class PanchangService {
         ),
       );
     }
+    if (periods.durMuhurtam != null) {
+      for (var i = 0; i < periods.durMuhurtam!.length; i++) {
+        final d = periods.durMuhurtam![i];
+        results.add(
+          PanchangInauspicious(
+            name: 'Durmuhurtam ${i + 1}',
+            startTime: AppFormatters.formatTime(
+              AstroUtils.toLocalTime(d.start, geoLoc),
+            ),
+            endTime: AppFormatters.formatTime(
+              AstroUtils.toLocalTime(d.end, geoLoc),
+            ),
+          ),
+        );
+      }
+    }
 
     return results;
   }
@@ -646,4 +662,237 @@ class PanchangService {
       },
     );
   }
+
+  /// Fetches extended DrikPanchang-parity epochs, day/night metrics, muhurtas,
+  /// transition end times, and ritual/nivas/shool indicators.
+  Future<DrikPanchangExtras> getDrikPanchangExtras({
+    required DateTime dateTime,
+    required Location location,
+  }) async {
+    await _jyotish.initialize();
+    final geoLoc = AstroUtils.toGeoLocation(location);
+    final pan = await _jyotish.calculatePanchanga(
+      dateTime: dateTime,
+      location: geoLoc,
+    );
+    final chart = await _jyotish.calculateVedicChart(
+      dateTime: dateTime,
+      location: geoLoc,
+    );
+    final moonLon = chart.getPlanet(Planet.moon)!.longitude;
+    final sunLon = chart.getPlanet(Planet.sun)!.longitude;
+    final sunNakNum = chart.getPlanet(Planet.sun)!.position.nakshatraIndex + 1;
+    final moonRashiIdx = (moonLon / 30).floor() % 12;
+    final lagnaIdx = chart.ascendantSignIndex;
+    final vedicWeekday = dateTime.weekday % 7;
+    final nak28 = RitualService.toNakshatra28Index(pan.nakshatra.number);
+
+    CalendarEpochs? epochs;
+    try {
+      epochs = await _jyotish.getCalendarEpochs(
+        dateTime: dateTime,
+        location: geoLoc,
+      );
+    } catch (_) {}
+
+    DayNightMetrics? dayNightMetrics;
+    try {
+      dayNightMetrics = await _jyotish.calculateDayNightMetrics(
+        date: dateTime,
+        location: geoLoc,
+      );
+    } catch (_) {}
+
+    PanchangaTimePeriod? vijaya;
+    PanchangaTimePeriod? godhuli;
+    PanchangaTimePeriod? pratah;
+    PanchangaTimePeriod? sayahna;
+    PanchangaTimePeriod? nishita;
+    try {
+      vijaya = await _jyotish.calculateVijayaMuhurta(
+        date: dateTime,
+        location: geoLoc,
+      );
+      godhuli = await _jyotish.calculateGodhuliMuhurta(
+        date: dateTime,
+        location: geoLoc,
+      );
+      pratah = await _jyotish.calculatePratahSandhya(
+        date: dateTime,
+        location: geoLoc,
+      );
+      sayahna = await _jyotish.calculateSayahnaSandhya(
+        date: dateTime,
+        location: geoLoc,
+      );
+      nishita = await _jyotish.calculateNishitaMuhurta(
+        date: dateTime,
+        location: geoLoc,
+      );
+    } catch (_) {}
+
+    DateTime? nakEnd;
+    DateTime? yogaEnd;
+    DateTime? karanaEnd;
+    try {
+      nakEnd = await _jyotish.getNakshatraEndTime(
+        dateTime: dateTime,
+        location: geoLoc,
+      );
+      yogaEnd = await _jyotish.getYogaEndTime(
+        dateTime: dateTime,
+        location: geoLoc,
+      );
+      karanaEnd = await _jyotish.getKaranaEndTime(
+        dateTime: dateTime,
+        location: geoLoc,
+      );
+    } catch (_) {}
+
+    var suryaPadaTransitions = const <PanchangaTransition<NakshatraInfo>>[];
+    try {
+      suryaPadaTransitions = await _jyotish.getDailySuryaPadaTransitions(
+        date: dateTime,
+        location: geoLoc,
+      );
+    } catch (_) {}
+
+    var panchakaRahitaSchedule = const <PanchakaRahitaPeriod>[];
+    try {
+      panchakaRahitaSchedule = await _jyotish.getDailyPanchakaRahitaSchedule(
+        date: dateTime,
+        location: geoLoc,
+      );
+    } catch (_) {}
+
+    return DrikPanchangExtras(
+      epochs: epochs,
+      dayNightMetrics: dayNightMetrics,
+      vijayaMuhurta: vijaya,
+      godhuliMuhurta: godhuli,
+      pratahSandhya: pratah,
+      sayahnaSandhya: sayahna,
+      nishitaMuhurta: nishita,
+      nakshatraEnd: nakEnd,
+      yogaEnd: yogaEnd,
+      karanaEnd: karanaEnd,
+      anandadiYoga: _jyotish.getAnandadiYoga(
+        weekday: vedicWeekday,
+        nakshatra28Index: nak28,
+      ),
+      tamilYoga: _jyotish.getTamilYoga(
+        weekday: vedicWeekday,
+        nakshatraNumber: pan.nakshatra.number,
+      ),
+      jeevanama: _jyotish.getJeevanama(
+        moonNakshatraNumber: pan.nakshatra.number,
+        sunNakshatraNumber: sunNakNum,
+      ),
+      netrama: _jyotish.getNetrama(
+        moonNakshatraNumber: pan.nakshatra.number,
+        sunNakshatraNumber: sunNakNum,
+      ),
+      bhadravasa: _jyotish.getBhadravasa(
+        moonRashiIndex: moonRashiIdx,
+        isVishtiKarana: pan.karana.name.toLowerCase().contains('vishti'),
+      ),
+      dishashool: _jyotish.getDishashool(date: dateTime),
+      nakshatraShool: _jyotish.getNakshatraShool(
+        nakshatraNumber: pan.nakshatra.number,
+      ),
+      rahuVasa: _jyotish.getRahuVasa(nakshatra: pan.nakshatra),
+      chandraVasa: _jyotish.getChandraVasa(moonLongitude: moonLon),
+      baana: _jyotish.calculateBaana(
+        tithiNumber: pan.tithi.number,
+        weekday: vedicWeekday,
+        nakshatraNumber: pan.nakshatra.number,
+        lagnaRashiIndex: lagnaIdx,
+      ),
+      monthlyPanchaka: _jyotish.calculateMonthlyPanchaka(
+        moonLongitude: moonLon,
+        weekday: vedicWeekday,
+      ),
+      isVinchhudo: _jyotish.isVinchhudo(moonLongitude: moonLon),
+      isGandaMoola: _jyotish.isGandaMoolaNakshatra(
+        nakshatraNumber: pan.nakshatra.number,
+      ),
+      samvatsaraTransition: _jyotish.getSamvatsaraTransition(
+        gregorianYear: dateTime.year,
+      ),
+      homahutiDeity: _jyotish.getHomahutiDeity(
+        weekday: vedicWeekday,
+        nakshatraNumber: pan.nakshatra.number,
+      ),
+      suryaBaana: _jyotish.calculateSuryaBaana(sunLongitude: sunLon),
+      goodTarabalamNakshatras: _jyotish.getGoodTarabalamNakshatras(
+        currentMoonNakshatra: pan.nakshatra,
+      ),
+      suryaPadaTransitions: suryaPadaTransitions,
+      panchakaRahitaSchedule: panchakaRahitaSchedule,
+    );
+  }
+}
+
+class DrikPanchangExtras {
+  const DrikPanchangExtras({
+    this.epochs,
+    this.dayNightMetrics,
+    this.vijayaMuhurta,
+    this.godhuliMuhurta,
+    this.pratahSandhya,
+    this.sayahnaSandhya,
+    this.nishitaMuhurta,
+    this.nakshatraEnd,
+    this.yogaEnd,
+    this.karanaEnd,
+    this.anandadiYoga,
+    this.tamilYoga,
+    this.jeevanama,
+    this.netrama,
+    this.bhadravasa,
+    this.dishashool,
+    this.nakshatraShool,
+    this.rahuVasa,
+    this.chandraVasa,
+    this.baana,
+    this.monthlyPanchaka,
+    this.isVinchhudo = false,
+    this.isGandaMoola = false,
+    this.samvatsaraTransition,
+    this.homahutiDeity,
+    this.suryaBaana,
+    this.goodTarabalamNakshatras = const [],
+    this.suryaPadaTransitions = const [],
+    this.panchakaRahitaSchedule = const [],
+  });
+
+  final CalendarEpochs? epochs;
+  final DayNightMetrics? dayNightMetrics;
+  final PanchangaTimePeriod? vijayaMuhurta;
+  final PanchangaTimePeriod? godhuliMuhurta;
+  final PanchangaTimePeriod? pratahSandhya;
+  final PanchangaTimePeriod? sayahnaSandhya;
+  final PanchangaTimePeriod? nishitaMuhurta;
+  final DateTime? nakshatraEnd;
+  final DateTime? yogaEnd;
+  final DateTime? karanaEnd;
+  final AnandadiYogaInfo? anandadiYoga;
+  final TamilYogaType? tamilYoga;
+  final JeevanamaLevel? jeevanama;
+  final NetramaLevel? netrama;
+  final BhadravasaLocation? bhadravasa;
+  final DishashoolInfo? dishashool;
+  final NakshatraShoolInfo? nakshatraShool;
+  final RahuVasaInfo? rahuVasa;
+  final ChandraVasaInfo? chandraVasa;
+  final BaanaInfo? baana;
+  final MonthlyPanchakaInfo? monthlyPanchaka;
+  final bool isVinchhudo;
+  final bool isGandaMoola;
+  final SamvatsaraTransition? samvatsaraTransition;
+  final Planet? homahutiDeity;
+  final BaanaInfo? suryaBaana;
+  final List<int> goodTarabalamNakshatras;
+  final List<PanchangaTransition<NakshatraInfo>> suryaPadaTransitions;
+  final List<PanchakaRahitaPeriod> panchakaRahitaSchedule;
 }

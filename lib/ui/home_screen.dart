@@ -290,12 +290,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           slivers: [
             // Top Hero Section: Today's Sky + My Chart / Onboarding
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(
-                horizontalPad,
-                16,
-                horizontalPad,
-                8,
-              ),
+              padding: EdgeInsets.fromLTRB(horizontalPad, 16, horizontalPad, 8),
               sliver: SliverToBoxAdapter(
                 child: isWideDesktop
                     ? IntrinsicHeight(
@@ -332,12 +327,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
             // Tier 1: Daily Essentials
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(
-                horizontalPad,
-                20,
-                horizontalPad,
-                0,
-              ),
+              padding: EdgeInsets.fromLTRB(horizontalPad, 20, horizontalPad, 0),
               sliver: SliverToBoxAdapter(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -394,12 +384,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
             // Tier 2: Collapsible Pro Jyotish Lab
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(
-                horizontalPad,
-                20,
-                horizontalPad,
-                0,
-              ),
+              padding: EdgeInsets.fromLTRB(horizontalPad, 20, horizontalPad, 0),
               sliver: SliverToBoxAdapter(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -694,7 +679,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ],
                 ),
               ),
-              Button(onPressed: _openNewChartFlow, child: const Text('New Chart')),
+              Button(
+                onPressed: _openNewChartFlow,
+                child: const Text('New Chart'),
+              ),
             ],
           ),
         ],

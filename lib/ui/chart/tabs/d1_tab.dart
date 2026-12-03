@@ -83,8 +83,7 @@ class _D1TabState extends ConsumerState<D1Tab> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final availableWidth =
-            constraints.maxWidth - responsivePad.horizontal;
+        final availableWidth = constraints.maxWidth - responsivePad.horizontal;
         final chartSize = isWideDesktop
             ? 390.0
             : (availableWidth - 36).clamp(200.0, 420.0);
@@ -92,71 +91,100 @@ class _D1TabState extends ConsumerState<D1Tab> {
         return SingleChildScrollView(
           padding: responsivePad,
           child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Top Summary Header & Badges
-          Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              // Top Summary Header & Badges
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                alignment: WrapAlignment.spaceBetween,
                 children: [
-                  Text(
-                    _showBhavaChalit
-                        ? 'Bhava Chalit (Cuspal)'
-                        : 'Rashi Chart (D-1)',
-                    style: AppStyles.displayStyle(
-                      context,
-                      fontSize: 25,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _showBhavaChalit
+                            ? 'Bhava Chalit (Cuspal)'
+                            : 'Rashi Chart (D-1)',
+                        style: AppStyles.displayStyle(
+                          context,
+                          fontSize: 25,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (chartSettings.showBirthDetails)
+                        Text(
+                          _birthSummaryLine(),
+                          style: AppStyles.tabularStyle(
+                            context,
+                            fontSize: 12,
+                            color: AppStyles.mutedTextOf(context),
+                          ),
+                        ),
+                    ],
                   ),
-                  if (chartSettings.showBirthDetails)
-                    Text(
-                      _birthSummaryLine(),
-                      style: AppStyles.tabularStyle(
-                        context,
-                        fontSize: 12,
-                        color: AppStyles.mutedTextOf(context),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      CelestialBadge(
+                        label: 'Lagna: $ascSignName',
+                        icon: FluentIcons.compass_n_w,
+                        color: accent,
+                      ),
+                      if (chartSettings.showAyanamsa)
+                        CelestialBadge(
+                          label: 'Ayanamsa: ${chartSettings.ayanamsaSystem}',
+                          color: AppStyles.neutralColor,
+                        ),
+                      if (chartSettings.showCurrentDasha &&
+                          currentDasha != null)
+                        CelestialBadge(
+                          label: 'Dasha: ${currentDasha.lord}',
+                          icon: FluentIcons.timer,
+                          color: AppStyles.lavenderTone,
+                        ),
+                      _buildChalitModeToggle(context, accent),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              // Main Chart Studio (Desktop Split-Pane vs Vertical Mobile)
+              if (isWideDesktop)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Column(
+                      children: [
+                        _buildFramedChart(
+                          context,
+                          displayPlanetsMap,
+                          ascSign,
+                          aspects,
+                          chartSize,
+                          isWideDesktop: true,
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: chartSize + 32,
+                          child: _buildHouseQuickPills(context),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(width: 20),
+                    Expanded(
+                      child: HouseDetailsPanel(
+                        houseIndex: _selectedHouseIndex,
+                        data: widget.data,
+                        embedded: true,
                       ),
                     ),
-                ],
-              ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  CelestialBadge(
-                    label: 'Lagna: $ascSignName',
-                    icon: FluentIcons.compass_n_w,
-                    color: accent,
-                  ),
-                  if (chartSettings.showAyanamsa)
-                    CelestialBadge(
-                      label: 'Ayanamsa: ${chartSettings.ayanamsaSystem}',
-                      color: AppStyles.neutralColor,
-                    ),
-                  if (chartSettings.showCurrentDasha && currentDasha != null)
-                    CelestialBadge(
-                      label: 'Dasha: ${currentDasha.lord}',
-                      icon: FluentIcons.timer,
-                      color: AppStyles.lavenderTone,
-                    ),
-                  _buildChalitModeToggle(context, accent),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          // Main Chart Studio (Desktop Split-Pane vs Vertical Mobile)
-          if (isWideDesktop)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+                  ],
+                )
+              else
                 Column(
                   children: [
                     _buildFramedChart(
@@ -165,156 +193,132 @@ class _D1TabState extends ConsumerState<D1Tab> {
                       ascSign,
                       aspects,
                       chartSize,
-                      isWideDesktop: true,
+                      isWideDesktop: false,
                     ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: chartSize + 32,
-                      child: _buildHouseQuickPills(context),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Tap any house to inspect planets, lordship & significations',
+                      style: FluentTheme.of(context).typography.caption,
+                      textAlign: TextAlign.center,
                     ),
                   ],
                 ),
-                const SizedBox(width: 20),
-                Expanded(
-                  child: HouseDetailsPanel(
-                    houseIndex: _selectedHouseIndex,
-                    data: widget.data,
-                    embedded: true,
-                  ),
-                ),
+
+              if (bhavaChalit != null) ...[
+                const SizedBox(height: 16),
+                _buildBhavaChalitShiftsCard(context, bhavaChalit, accent),
               ],
-            )
-          else
-            Column(
-              children: [
-                _buildFramedChart(
-                  context,
-                  displayPlanetsMap,
-                  ascSign,
-                  aspects,
-                  chartSize,
-                  isWideDesktop: false,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Tap any house to inspect planets, lordship & significations',
-                  style: FluentTheme.of(context).typography.caption,
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
 
-          if (bhavaChalit != null) ...[
-            const SizedBox(height: 16),
-            _buildBhavaChalitShiftsCard(context, bhavaChalit, accent),
-          ],
+              const SizedBox(height: 24),
 
-          const SizedBox(height: 24),
-
-          // Planetary Timeline Card
-          CelestialCard(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  alignment: WrapAlignment.spaceBetween,
+              // Planetary Timeline Card
+              CelestialCard(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      alignment: WrapAlignment.spaceBetween,
                       children: [
-                        Icon(
-                          FluentIcons.timeline_progress,
-                          size: 18,
-                          color: accent,
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            'Planetary Timeline',
-                            style: AppStyles.displayStyle(
-                              context,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              FluentIcons.timeline_progress,
+                              size: 18,
+                              color: accent,
                             ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                'Planetary Timeline',
+                                style: AppStyles.displayStyle(
+                                  context,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          'Drag to see planetary motion',
+                          style: FluentTheme.of(context).typography.caption,
                         ),
                       ],
                     ),
-                    Text(
-                      'Drag to see planetary motion',
-                      style: FluentTheme.of(context).typography.caption,
+                    const SizedBox(height: 16),
+                    PlanetaryTimeline(
+                      startDate: now.subtract(
+                        Duration(
+                          days: 365 * (chartSettings.dashaYearsToShow ~/ 2),
+                        ),
+                      ),
+                      endDate: now.add(
+                        Duration(
+                          days: 365 * (chartSettings.dashaYearsToShow ~/ 2),
+                        ),
+                      ),
+                      currentDate: widget.timelineCurrentDate,
+                      onDateChanged: widget.onTimelineDateChanged,
+                      onPlayPressed: widget.onTimelinePlay,
+                      onPausePressed: widget.onTimelinePause,
+                      isPlaying: widget.isTimelinePlaying,
+                      playbackSpeed: widget.timelineSpeed,
+                      onSpeedChanged: widget.onTimelineSpeedChanged,
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: accent.withValues(alpha: 0.25),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(FluentIcons.calendar, size: 15, color: accent),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Viewing: ${widget.timelineCurrentDate.day.toString().padLeft(2, '0')}/'
+                              '${widget.timelineCurrentDate.month.toString().padLeft(2, '0')}/'
+                              '${widget.timelineCurrentDate.year}',
+                              style: AppStyles.tabularStyle(context),
+                            ),
+                          ),
+                          CelestialBadge(
+                            label: widget.isTimelinePlaying
+                                ? 'Playing'
+                                : 'Paused',
+                            color: widget.isTimelinePlaying
+                                ? m.Colors.green
+                                : AppStyles.mutedTextOf(context),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                PlanetaryTimeline(
-                  startDate: now.subtract(
-                    Duration(
-                      days: 365 * (chartSettings.dashaYearsToShow ~/ 2),
-                    ),
-                  ),
-                  endDate: now.add(
-                    Duration(
-                      days: 365 * (chartSettings.dashaYearsToShow ~/ 2),
-                    ),
-                  ),
-                  currentDate: widget.timelineCurrentDate,
-                  onDateChanged: widget.onTimelineDateChanged,
-                  onPlayPressed: widget.onTimelinePlay,
-                  onPausePressed: widget.onTimelinePause,
-                  isPlaying: widget.isTimelinePlaying,
-                  playbackSpeed: widget.timelineSpeed,
-                  onSpeedChanged: widget.onTimelineSpeedChanged,
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: accent.withValues(alpha: 0.25)),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(FluentIcons.calendar, size: 15, color: accent),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Viewing: ${widget.timelineCurrentDate.day.toString().padLeft(2, '0')}/'
-                          '${widget.timelineCurrentDate.month.toString().padLeft(2, '0')}/'
-                          '${widget.timelineCurrentDate.year}',
-                          style: AppStyles.tabularStyle(context),
-                        ),
-                      ),
-                      CelestialBadge(
-                        label: widget.isTimelinePlaying ? 'Playing' : 'Paused',
-                        color: widget.isTimelinePlaying
-                            ? m.Colors.green
-                            : AppStyles.mutedTextOf(context),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+              ),
 
-          const SizedBox(height: 16),
-          ChartHelpers.buildPlanetPositionsTable(
-            data: widget.data,
-            context: context,
+              const SizedBox(height: 16),
+              ChartHelpers.buildPlanetPositionsTable(
+                data: widget.data,
+                context: context,
+              ),
+            ],
           ),
-        ],
-      ),
-    );
+        );
       },
     );
   }
@@ -336,10 +340,7 @@ class _D1TabState extends ConsumerState<D1Tab> {
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: accent.withValues(alpha: 0.22),
-            width: 1,
-          ),
+          border: Border.all(color: accent.withValues(alpha: 0.22), width: 1),
         ),
         child: RepaintBoundary(
           key: widget.d1ChartKey,
@@ -437,7 +438,9 @@ class _D1TabState extends ConsumerState<D1Tab> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
-            color: active ? accent.withValues(alpha: 0.2) : m.Colors.transparent,
+            color: active
+                ? accent.withValues(alpha: 0.2)
+                : m.Colors.transparent,
             borderRadius: BorderRadius.circular(999),
           ),
           child: Text(

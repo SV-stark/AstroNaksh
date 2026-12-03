@@ -1,5 +1,7 @@
 import 'package:jyotish/src/panchanga/panchanga.dart';
 
+import 'package:jyotish/src/models/planet.dart';
+
 enum MasaType {
   amanta('Amanta', 'Month starts from Amavasya (New Moon)'),
   purnimanta('Purnimanta', 'Month starts from Purnima (Full Moon)');
@@ -413,4 +415,91 @@ class PravishteInfo {
 
   /// The solar month name (based on Sun's Rashi, e.g., Mesha, Vrishabha)
   final String monthName;
+}
+
+/// Astronomical epochs and parallel calendar dates for a given date.
+class CalendarEpochs {
+  const CalendarEpochs({
+    required this.kaliyugaYear,
+    required this.kaliAhargana,
+    required this.julianDay,
+    required this.modifiedJulianDay,
+    required this.rataDie,
+    required this.julianCalendarYear,
+    required this.julianCalendarMonth,
+    required this.julianCalendarDay,
+    required this.nationalCivilShakaYear,
+    required this.nationalCivilMonth,
+    required this.nationalCivilMonthName,
+    required this.nationalCivilDay,
+    required this.nationalNirayanaShakaYear,
+    required this.nationalNirayanaMonth,
+    required this.nationalNirayanaMonthName,
+    required this.nationalNirayanaDay,
+    this.lahiriAyanamsha,
+  });
+
+  final int kaliyugaYear;
+  final int kaliAhargana;
+  final double julianDay;
+  final double modifiedJulianDay;
+  final int rataDie;
+
+  final int julianCalendarYear;
+  final int julianCalendarMonth;
+  final int julianCalendarDay;
+
+  final int nationalCivilShakaYear;
+  final int nationalCivilMonth;
+  final String nationalCivilMonthName;
+  final int nationalCivilDay;
+
+  final int nationalNirayanaShakaYear;
+  final int nationalNirayanaMonth;
+  final String nationalNirayanaMonthName;
+  final int nationalNirayanaDay;
+
+  final double? lahiriAyanamsha;
+}
+
+/// The 10-lord celestial cabinet (Dashadhikari / Mantri Mandala) of a Samvat year.
+class MantriMandala {
+  const MantriMandala({
+    required this.vikramSamvat,
+    required this.raja,
+    required this.mantri,
+    required this.sasyadhipati,
+    required this.dhanadhipati,
+    required this.rasadhipati,
+    required this.senadhipati,
+    required this.dhanyadhipati,
+    required this.meghadhipati,
+    required this.nirasadhipati,
+    required this.phaladhipati,
+  });
+
+  final int vikramSamvat;
+  final Planet raja;
+  final Planet mantri;
+  final Planet sasyadhipati;
+  final Planet dhanadhipati;
+  final Planet rasadhipati;
+  final Planet senadhipati;
+  final Planet dhanyadhipati;
+  final Planet meghadhipati;
+  final Planet nirasadhipati;
+  final Planet phaladhipati;
+}
+
+/// Samvatsara transition details for a year.
+class SamvatsaraTransition {
+  const SamvatsaraTransition({
+    required this.currentSamvatsara,
+    required this.nextSamvatsara,
+    required this.transitionTime,
+  });
+
+  final String currentSamvatsara;
+  final String nextSamvatsara;
+  final DateTime transitionTime;
 }

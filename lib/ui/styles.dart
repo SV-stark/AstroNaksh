@@ -88,9 +88,7 @@ class AppStyles {
           fontWeight: FontWeight.w600,
         ),
         caption: base.caption?.copyWith(
-          color: brightness == Brightness.dark
-              ? darkTextMuted
-              : lightTextMuted,
+          color: brightness == Brightness.dark ? darkTextMuted : lightTextMuted,
         ),
       ),
     );

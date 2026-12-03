@@ -348,7 +348,7 @@ final bhavaLord = jyotish.bhavaBala.getHouseLord(chart, 1);
 
 | Method | Returns | Description |
 |--------|---------|-------------|
-| `getSunriseSunset({required date, required location, atpress?, attemp?})` | `Future<(DateTime?, DateTime?)>` | High-precision sunrise/sunset |
+| `getSunriseSunset({required date, required location, atpress?, attemp?, hinduRising = false})` | `Future<(DateTime?, DateTime?)>` | High-precision sunrise/sunset (set `hinduRising: true` for disc center, no refraction) |
 | `getRiseSet({required planet, required date, required location, required rsmi, atpress?, attemp?})` | `Future<DateTime?>` | Planet rise/set/transit time |
 | `getMeridianTransit({required planet, required date, required location})` | `Future<DateTime?>` | Exact meridian transit moment |
 | `getPlanetVisibility(planet, dateTime, location)` | `Future<PlanetVisibility>` | Planetary visibility and elongation |
@@ -944,7 +944,7 @@ await service.initialize();
 | `getAyanamsa({dateTime, mode, timezoneId?})` | `Future<double>` | Get ayanamsa value |
 | `calculateHouses({dateTime, location, houseSystem?})` | `Future<HouseSystem>` | Calculate house cusps |
 | `getRiseSet({planet, date, location, rsmi, atpress?, attemp?, searchFromExactTime?})` | `Future<DateTime?>` | Rise/set time. `searchFromExactTime` (default false) allows finding the correct moonset after a specific moonrise time. |
-| `getSunriseSunset({date, location, atpress?, attemp?})` | `Future<(DateTime?, DateTime?)>` | Sunrise and sunset |
+| `getSunriseSunset({date, location, atpress?, attemp?, hinduRising = false})` | `Future<(DateTime?, DateTime?)>` | Sunrise and sunset (`hinduRising: true` uses `bitHinduRising`; Vedic services default to `true`) |
 | `getPlanetRiseSet({planet, date, location})` | `Future<(DateTime?, DateTime?)>` | Rise/set for any planet |
 | `getMeridianTransit({planet, date, location, upperCulmination})` | `Future<DateTime?>` | Upper/lower culmination |
 | `getPlanetVisibility({planet, date, location})` | `Future<PlanetVisibility>` | Heliacal rise/set |
@@ -1038,8 +1038,8 @@ final service = DashaService();
 | `streamVimshottariDasha({moonLongitude, birthDateTime, maxLevel?, yearLength?, yearType?})` | `Stream<DashaPeriod>` | Memory-efficient lazy Vimshottari stream |
 | `calculateYoginiDasha({moonLongitude, birthDateTime, levels?, birthTimeUncertainty?})` | `DashaResult` | Yogini (36-year) dasha ΓÇö durations computed in **milliseconds** for precision |
 | `calculateCharaDasha(rashiChart, {levels?})` | `CharaDashaResult` | Chara (Jaimini) dasha |
-| `getNarayanaDasha(rashiChart, {levels?})` | `NarayanaDashaResult` | Jaimini sign-based dasha ΓÇö uses reverse count for even signs |
-| `getAshtottariDasha(chart, {scheme?, forceCalculation?, levels?})` | `DashaResult` | 108-year cycle dasha ΓÇö supports nested Antardashas |
+| `getNarayanaDasha(rashiChart, {levels?})` | `NarayanaDashaResult` | Jaimini sign-based dasha (4-tier Jaimini Rashi strength & odd/even progression) |
+| `getAshtottariDasha(chart, {scheme?, forceCalculation?, levels?})` | `DashaResult` | 108-year cycle dasha (group-span nakshatra balance & nested Antardashas) |
 | `getKalachakraDasha(chart)` | `KalachakraDashaResult` | Nakshatra-based dasha ΓÇö `balanceOfFirstDasha` computed from Moon's actual pada position |
 | `getShoolaDasha(chart, {levels?, yearLength?, yearType?})` | `DashaResult` | Jaimini Shoola longevity dasha (12 signs x 9 years = 108 years) |
 | `getDrigDasha(chart, {levels?, yearLength?, yearType?})` | `DashaResult` | Jaimini Drig dasha (Rashi-aspect sequence from 9th-12th houses) |
@@ -1286,7 +1286,7 @@ final service = ShadbalaService(ephemerisService);
 
 **Shadbala Components**:
 1. **Sthana Bala** - Positional strength (Uchcha, Saptavargaja, Ojayugma, Drekkana, Kendra)
-2. **Dig Bala** - Directional strength
+2. **Dig Bala** - Directional strength (uses `chart.houses.midheaven` MC/IC for 10th/4th cusps)
 3. **Kala Bala** - Temporal strength (Natonnata, Paksha, Tribhaga, VMDH, Ayana)
 4. **Chesta Bala** - Motional strength (Vakra retrograde, Vikala stationary)
 5. **Naisargika Bala** - Natural strength
@@ -1357,7 +1357,7 @@ final service = MuhurtaService();
 | `getInauspiciousPeriods({date, sunrise, sunset})` | `InauspiciousPeriods` | Rahukalam/Gulikalam/Yamagandam |
 | `findBestMuhurta({muhurta, activity})` | `List<TimePeriod>` | Best times for activity |
 | `getHoraLordForHour(dateTime, sunrise)` | `Planet` | Gets Hora lord for a specific daytime hour |
-| `calculateDurMuhurtam({date, sunrise, sunset, useSouthIndianMethod?})` | `List<TimePeriod>` | Inauspicious Dur Muhurtam periods. Default: BPHS Northern 1/8th method. Set `useSouthIndianMethod: true` for 15-part method |
+| `calculateDurMuhurtam({date, sunrise, sunset, useSouthIndianMethod?})` | `List<TimePeriod>` | **Deprecated**: use `calculateDurmuhurtam` (1/15th-daytime Muhurta Chintamani) instead |
 | `getDishashool({date})` | `DishashoolInfo` | Unfavorable travel direction for a date |
 | `getRahuVasa({nakshatra})` | `RahuVasaInfo` | Rahu's residence (Sky/Earth/Underworld) based on Nakshatra |
 | `getChandraVasa({moonLongitude})` | `ChandraVasaInfo` | Moon's directional residence (East/South/West/North) based on longitude |
@@ -4003,7 +4003,7 @@ In addition to Hora, Choghadiya, Rahukalam, Yamagandam, Gulikalam, and Varjyam, 
 
 | Method | Returns | Description |
 |--------|---------|-------------|
-| `calculateDurmuhurtam({date, sunrise, sunset})` | `List<TimePeriod>` | Inauspicious 1/15th-daytime Muhurta windows per weekday |
+| `calculateDurmuhurtam({date, sunrise, sunset})` | `List<TimePeriod>` | Inauspicious 1/15th-daytime Muhurta windows per Vedic weekday (used by `getInauspiciousPeriods`) |
 | `calculateAmritKalam({nakshatra, nakshatraStart, nakshatraEnd})` | `TimePeriod?` | Auspicious 4-Ghati window within a Nakshatra |
 | `calculatePanchakaRahita({tithiNumber, weekday, nakshatraNumber, lagnaRashiIndex})` | `PanchakaResult` | 5-fold Panchaka evaluation (`shubha`, `mrityu`, `agni`, `raja`, `chora`, `roga`) |
 
@@ -4014,6 +4014,68 @@ In addition to Hora, Choghadiya, Rahukalam, Yamagandam, Gulikalam, and Varjyam, 
 | `PanchangaService.getTithiOccurrenceType({date, location})` | `Future<TithiOccurrenceType>` | Classifies sunrise Tithi as `normal`, `adhika` (repeated), or `kshaya` (omitted) |
 | `MasaInfo.getSolarMonthName(rashiIndex, {calendar})` | `String` | Solar month name in `RegionalSolarCalendar` (`sanskrit`, `tamil`, `bengali`, `malayalam`) |
 | `HouseSystemType` | `enum` | Typed Swiss Ephemeris house system codes (`wholeSign`, `placidus`, `equal`, `porphyrius`, `koch`, `regiomontanus`, `campanus`, `vehlow`) |
+
+### UpagrahaService & Special Points (`jyotish.upagrahas`)
+
+Toggle via `includeUpagrahas: true` on `calculateVedicChart` / `calculateNatalChart` (populates `chart.upagrahas`), or call `jyotish.calculateUpagrahas(chart)` / `jyotish.upagrahas.calculateUpagrahas(chart)`:
+
+| Member / Type | Description |
+|---------------|-------------|
+| `UpagrahaType` | 5 Aprakasha (`dhooma`, `vyatipata`, `parivesha`, `indrachapa`, `upaketu`) + 6 time-based (`gulika`, `mandi`, `kaala`, `mrityu`, `arthaPrahara`, `yamaghantaka`) |
+| `UpagrahaResult.upagrahas` | `Map<UpagrahaType, UpagrahaInfo>` with longitude, rashi, house, nakshatra, pada |
+| `UpagrahaResult.specialPoints` | `SpecialPoints`: `bhriguBindu`, `yogiSphuta`, `yogiPlanet`, `avayogiSphuta`, `avayogiPlanet`, `sahayogiPlanet`, `beejaSphuta`, `kshetraSphuta` |
+
+### PanchaPakshiService (`jyotish.panchaPakshi`)
+
+| Method | Returns | Description |
+|--------|---------|-------------|
+| `getBirthBird({required nakshatraNumber, required paksha})` | `PakshiBird` | Natal birth bird (`vulture`, `owl`, `crow`, `cock`, `peacock`) |
+| `calculateSchedule({required dateTime, required location, required birthBird})` | `Future<PanchaPakshiSchedule>` | Full 24h (10 Yamas) schedule with `currentYama` |
+| `getCurrentActivity({required dateTime, required location, required birthBird})` | `Future<PakshiYama>` | Active Yama and bird activity (`ruling`, `eating`, `walking`, `sleeping`, `dying`) |
+
+### VrathaService (`jyotish.vratha`)
+
+| Method | Returns | Description |
+|--------|---------|-------------|
+| `getNextSankranti({required startDate, required location, ayanamsa?})` | `Future<SankrantiInfo>` | Next sidereal solar ingress timestamp (~1s precision) |
+| `getSankrantisInRange({required startDate, required endDate, required location, ayanamsa?})` | `Future<List<SankrantiInfo>>` | All solar Sankrantis in range |
+| `getVrathasInRange({required startDate, required endDate, required location, types?, ayanamsa?})` | `Future<List<VrathaOccurrence>>` | Ekadashi, Pradosham, Sankashti/Vinayaka Chaturthi, Amavasya, Purnima, Masa Shivaratri, Durgashtami, Sankranti |
+| `getEkadashis` / `getPradoshams` / `getSankashtiChaturthis` / `getAmavasyas` / `getPurnimas` | `Future<List<VrathaOccurrence>>` | Filtered Vratha queries for a date range |
+
+### Extended Day Panchang, Calendar Epochs & Ritual/Strength (`Jyotish` & Services)
+
+All methods below are exposed directly on `Jyotish` as well as their underlying services (`jyotish.panchanga`, `jyotish.masa`, `jyotish.muhurta`, `jyotish.ritual`, `jyotish.panchangStrength`):
+
+| Method | Returns | Description |
+|--------|---------|-------------|
+| `getCalendarEpochs({required dateTime, required location})` | `Future<CalendarEpochs>` | Kaliyuga year, Kali Ahargana, JD, MJD, Rata Die, Julian date, National Civil & Nirayana dates, Lahiri Ayanamsha |
+| `getDrikRitu({required dateTime, required location})` | `Future<Ritu>` | Tropical solar Ritu (complementing lunar `getRitu`) |
+| `getVedicAyana({required dateTime, required location})` | `Future<Ayana>` | Sidereal Ayana (complementing tropical `getAyana`) |
+| `getMantriMandala({required gregorianYear, required location})` | `Future<MantriMandala>` | 10-lord Vikram Samvat cabinet (`raja`, `mantri`, `sasyadhipati`, `dhanadhipati`, `rasadhipati`, `senadhipati`, `dhanyadhipati`, `meghadhipati`, `nirasadhipati`, `phaladhipati`) |
+| `calculateDayNightMetrics({required date, required location})` | `Future<DayNightMetrics>` | Dinamana, Ratrimana, Madhyahna, sunrise, sunset, nextSunrise |
+| `calculateVijayaMuhurta` / `calculateGodhuliMuhurta` / `calculatePratahSandhya` / `calculateSayahnaSandhya` / `calculateNishitaMuhurta` | `Future<PanchangaTimePeriod>` | Daily auspicious & twilight Muhurta windows |
+| `getKaranaEndTime` / `getKaranaJunction` | `Future<DateTime>` | Exact Karana end/junction timestamp (1–60) |
+| `getDailyTithiTransitions` / `getDailyKaranaTransitions` / `getDailyNakshatraTransitions` / `getDailyNakshatraPadaTransitions` / `getDailyYogaTransitions` / `getDailySuryaNakshatraTransitions` | `Future<List<PanchangaTransition<T>>>` | Full sunrise-to-next-sunrise transition schedules |
+| `calculateSpecialYogas(..., sunNakshatraPeriods?)` | `List<SpecialYoga>` | Now also detects `SpecialYogaType.raviYoga` and `SpecialYogaType.jwalamukhi` |
+| `calculateAadalVidaalYogas({required sunNakshatra28Periods, required moonNakshatra28Periods})` | `List<AadalVidaalYogaPeriod>` | Aadal & Vidaal Yoga windows (`AadalVidaalYogaType`) |
+| `calculateBaana({required tithiNumber, required weekday, required nakshatraNumber, required lagnaRashiIndex})` | `BaanaInfo` | Pancha-baana evaluation (`BaanaType`: `mrityu`, `agni`, `nripa`, `chora`, `roga`, `shubha`) |
+| `calculateMonthlyPanchaka({required moonLongitude, required weekday})` | `MonthlyPanchakaInfo` | 5-day Moon-in-Aquarius/Pisces Panchaka check |
+| `isVinchhudo({required moonLongitude})` / `isGandaMoolaNakshatra({required nakshatraNumber})` | `bool` | Daily Vinchhudo (Vrishchika Moon) and Ganda Moola Nakshatra checks |
+| `getAnandadiYoga({required weekday, required nakshatra28Index})` | `AnandadiYogaInfo` | 28-fold Anandadi Yoga (`RitualService.toNakshatra28Index` helper available) |
+| `getTamilYoga({required weekday, required nakshatraNumber})` | `TamilYogaType` | Tamil Yoga (`amrita`, `siddha`, `marana`) |
+| `getJeevanama` / `getNetrama` | `JeevanamaLevel` / `NetramaLevel` | Vitality (`full`, `half`, `lifeless`) & vision (`twoEyes`, `oneEye`, `blind`) indices |
+| `getBhadravasa({required moonRashiIndex, isVishtiKarana = true})` | `BhadravasaLocation` | Bhadra residence (`prithvi`, `swarga`, `patala`, `none`) |
+| `getNakshatraShool({required nakshatraNumber})` | `NakshatraShoolInfo` | Nakshatra travel-restriction direction (`East`/`South`/`West`/`North`) |
+| `calculateAshtamaChandra({required currentMoonNakshatra})` | `AshtamaChandraInfo` | Affected Rashi and exact `AshtamaChandraPadaRange` list |
+| `getDishashool` / `getRahuVasa` / `getChandraVasa` | `DishashoolInfo` / `RahuVasaInfo` / `ChandraVasaInfo` | Travel & directional Vasa/Shool checks exposed directly on `Jyotish` |
+| `calculatePanchakaRahita` / `calculateVarjyam` / `calculateAmritKalam` / `calculateDurmuhurtam` | `PanchakaResult` / `TimePeriod?` / `List<TimePeriod>` | Muhurta helpers exposed directly on `Jyotish` (`calculateMuhurta` & `getInauspiciousPeriods` also populate `varjyam` when `nakshatraPeriods` is supplied) |
+| `getTithiOccurrenceType({required date, required location})` | `Future<TithiOccurrenceType>` | Classifies Normal, Adhika, or Kshaya Tithi directly on `Jyotish` |
+| `getSamvatsaraTransition({required gregorianYear})` | `SamvatsaraTransition` | Barhaspatya 60-year Samvatsara transition timestamp |
+| `getHomahutiDeity({required weekday, required nakshatraNumber})` | `Planet` | Presiding Homahuti deity (Agni Chakra) |
+| `calculateSuryaBaana({required sunLongitude})` | `BaanaInfo` | Sun-degree-in-sign Baana (`roga`, `agni`, `mrityu`, `chora`, `nripa`, `shubha`) |
+| `getGoodTarabalamNakshatras({required currentMoonNakshatra})` | `List<int>` | All 1-based birth Nakshatras (1–27) with auspicious Tarabalam |
+| `getDailySuryaPadaTransitions({required date, required location})` | `Future<List<PanchangaTransition<NakshatraInfo>>>` | Surya Nakshatra Pada transitions (`3°20'` steps) |
+| `getDailyPanchakaRahitaSchedule({required date, required location})` | `Future<List<PanchakaRahitaPeriod>>` | Full sunrise-to-sunrise Panchaka Rahita Muhurta timeline |
 
 ### ChartRenderer & VedicChartView
 

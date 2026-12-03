@@ -72,9 +72,21 @@ class UpagrahaService {
 
     final upagrahas = <UpagrahaType, UpagrahaInfo>{
       UpagrahaType.dhooma: _buildInfo(UpagrahaType.dhooma, dhooma, chart),
-      UpagrahaType.vyatipata: _buildInfo(UpagrahaType.vyatipata, vyatipata, chart),
-      UpagrahaType.parivesha: _buildInfo(UpagrahaType.parivesha, parivesha, chart),
-      UpagrahaType.indrachapa: _buildInfo(UpagrahaType.indrachapa, indrachapa, chart),
+      UpagrahaType.vyatipata: _buildInfo(
+        UpagrahaType.vyatipata,
+        vyatipata,
+        chart,
+      ),
+      UpagrahaType.parivesha: _buildInfo(
+        UpagrahaType.parivesha,
+        parivesha,
+        chart,
+      ),
+      UpagrahaType.indrachapa: _buildInfo(
+        UpagrahaType.indrachapa,
+        indrachapa,
+        chart,
+      ),
       UpagrahaType.upaketu: _buildInfo(UpagrahaType.upaketu, upaketu, chart),
     };
 
@@ -150,7 +162,9 @@ class UpagrahaService {
           ? _mandiDayGhatis[vedicWeekday]
           : _mandiNightGhatis[vedicWeekday];
       final mandiInstant = baseTime.add(
-        Duration(milliseconds: (segmentDurationMs * (mandiGhati / 30.0)).round()),
+        Duration(
+          milliseconds: (segmentDurationMs * (mandiGhati / 30.0)).round(),
+        ),
       );
       final mandiLon = await _ascendantAtUtc(
         mandiInstant,

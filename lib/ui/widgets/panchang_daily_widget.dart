@@ -338,10 +338,7 @@ class _PanchangDailyWidgetState extends State<PanchangDailyWidget> {
 
 /// Paints an approximate lunar phase disc from a 1..30 Tithi index.
 class _MoonPhasePainter extends CustomPainter {
-  const _MoonPhasePainter({
-    required this.tithiNumber,
-    required this.glowColor,
-  });
+  const _MoonPhasePainter({required this.tithiNumber, required this.glowColor});
 
   final int tithiNumber;
   final Color glowColor;
@@ -363,11 +360,7 @@ class _MoonPhasePainter extends CustomPainter {
     );
 
     // Dark lunar disc
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()..color = const Color(0xFF0A0E1C),
-    );
+    canvas.drawCircle(center, radius, Paint()..color = const Color(0xFF0A0E1C));
 
     // Illumination fraction: 0 at Amavasya (30), 1 at Purnima (15)
     final isWaxing = clamped <= 15;

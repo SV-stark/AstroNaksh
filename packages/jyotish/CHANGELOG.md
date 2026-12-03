@@ -8,6 +8,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Extended Day Panchang, Calendar Epochs & Mantri Mandala (`masa.dart`, `masa_service.dart`, `panchanga_service.dart`, `muhurta.dart`, `muhurta_service.dart`, `ritual_elements.dart`, `ritual_service.dart`, `chandrabalam.dart`, `panchang_strength_service.dart`, `jyotish_core.dart`)**:
+  - **Calendar Epochs & Seasons**: `getCalendarEpochs` (`CalendarEpochs`: Kaliyuga year, Kali Ahargana, Julian Day, MJD, Rata Die, Julian Calendar date, Indian National Civil Date, National Nirayana Date, Lahiri Ayanamsha), `getDrikRitu` (tropical solar Ritu), `getVedicAyana` (sidereal Ayana), and `getMantriMandala` (`MantriMandala`: 10-lord Vikram Samvat cabinet).
+  - **Day/Night Metrics & Auspicious Timings**: `calculateDayNightMetrics` (`DayNightMetrics`: Dinamana, Ratrimana, Madhyahna), `calculateVijayaMuhurta`, `calculateGodhuliMuhurta`, `calculatePratahSandhya`, `calculateSayahnaSandhya`, and `calculateNishitaMuhurta`.
+  - **Karana & Full-Day Transition Schedules**: `getKaranaEndTime`, `getKaranaJunction`, and sunrise-to-next-sunrise schedules (`getDailyTithiTransitions`, `getDailyKaranaTransitions`, `getDailyNakshatraTransitions`, `getDailyNakshatraPadaTransitions`, `getDailyYogaTransitions`, `getDailySuryaNakshatraTransitions` returning `PanchangaTransition<T>`).
+  - **Special & Inauspicious Yogas**: Added `SpecialYogaType.raviYoga` and `SpecialYogaType.jwalamukhi` to `calculateSpecialYogas`; added `calculateAadalVidaalYogas` (`AadalVidaalYogaType`, `AadalVidaalYogaPeriod`), `calculateBaana` (`BaanaType`, `BaanaInfo`), `calculateMonthlyPanchaka` (`MonthlyPanchakaInfo`), `isVinchhudo`, and `isGandaMoolaNakshatra`.
+  - **Ritual & Strength Extensions**: `getAnandadiYoga` (`AnandadiYogaInfo`), `getTamilYoga` (`TamilYogaType`), `getJeevanama` (`JeevanamaLevel`), `getNetrama` (`NetramaLevel`), `getBhadravasa` (`BhadravasaLocation`), `getNakshatraShool` (`NakshatraShoolInfo`), and `calculateAshtamaChandra` (`AshtamaChandraInfo`, `AshtamaChandraPadaRange`).
+  - **Direct `Jyotish` Facade Parity & Muhurta Wiring**: Exposed `getDishashool`, `getRahuVasa`, `getChandraVasa`, `calculatePanchakaRahita`, `calculateVarjyam`, `calculateAmritKalam`, `calculateDurmuhurtam`, `calculateSpecialYogas`, `getTithiOccurrenceType`, `getSamvatsaraTransition` (`SamvatsaraTransition`), `getHomahutiDeity`, `calculateSuryaBaana`, `getGoodTarabalamNakshatras`, `getDailySuryaPadaTransitions`, and `getDailyPanchakaRahitaSchedule` (`PanchakaRahitaPeriod`) directly on `Jyotish`; forwarded `tithiPeriods`, `nakshatraPeriods`, and `sunNakshatraPeriods` in `Jyotish.calculateMuhurta` and `getInauspiciousPeriods` so `InauspiciousPeriods.varjyam` and `Muhurta.specialYogas` are populated.
+  - Exposed all new methods directly on `Jyotish` (`jyotish_core.dart`) and verified against December 3, 2026 DrikPanchang reference values in `test/drikpanchang_parity_test.dart`.
+- **Pancha Pakshi Shastra (`pancha_pakshi.dart`, `pancha_pakshi_service.dart`, `jyotish.panchaPakshi`)**:
+  - `PanchaPakshiService` with `getBirthBird`, `calculateSchedule` (10 Yamas across sunrise-to-sunset and sunset-to-next-sunrise), and `getCurrentActivity` aligned with PyJHora `pancha_paksha` tables (`PakshiBird`, `PakshiActivity`, `PakshiYama`, `PanchaPakshiSchedule`).
+- **Upagrahas & Special Points (togglable) (`upagrahas.dart`, `upagraha_service.dart`, `jyotish.upagrahas`)**:
+  - Added `bool includeUpagrahas = false` toggle to `Jyotish.calculateVedicChart`, `Jyotish.calculateNatalChart`, and `VedicChartService.calculateChart` (populating `VedicChart.upagrahas`), plus `Jyotish.calculateUpagrahas(chart)`.
+  - Computes all 5 Aprakasha Grahas (`Dhooma`, `Vyatipata`, `Parivesha`, `Indrachapa`, `Upaketu`), 6 time-based Upagrahas (`Gulika`, `Mandi` via BPHS 30-ghati rule distinct from Gulika, `Kaala`, `Mrityu`, `Artha Prahara`, `Yamaghantaka`), and `SpecialPoints` (`Bhrigu Bindu`, `Yogi Sphuta` & `yogiPlanet`, `Avayogi Sphuta` & `avayogiPlanet`, `Sahayogi` planet, `Beeja Sphuta`, `Kshetra Sphuta`).
+- **Vratha / Festival & Sankranti Calculator (`vratha.dart`, `vratha_service.dart`, `jyotish.vratha`)**:
+  - `VrathaService` with `getNextSankranti`, `getSankrantisInRange`, `getVrathasInRange` (handling sunrise Tithi, Pradosha Kaala sunset+90m window, and Kshaya Tithi detection), and convenience helpers (`getEkadashis`, `getPradoshams`, `getSankashtiChaturthis`, `getAmavasyas`, `getPurnimas`).
+  - `test/new_features_parity_test.dart` verifying Upagrahas, Pancha Pakshi, and Vratha/Sankranti against PyJHora.
+- **Hindu Rising Sunrise/Sunset option (`ephemeris_service.dart`, `jyotish_core.dart`)**:
+  - Added `bool hinduRising = false` parameter to `EphemerisService.getSunriseSunset` and `Jyotish.getSunriseSunset`, using `SwissEphConstants.bitHinduRising` (`bitDiscCenter | bitNoRefraction`) and including `hinduRising` in the sunrise/sunset cache key.
+  - Defaulted Vedic calculation services (`PanchangaService`, `HoraService`, `ChoghadiyaService`, `GowriPanchangamService`, `ShadbalaService`) to `hinduRising: true`.
+
+### Changed
+- **Durmuhurtam (`muhurta_service.dart`)**:
+  - `getInauspiciousPeriods` now calls the 1/15th-daytime `calculateDurmuhurtam` method instead of the 1/8th-day `calculateDurMuhurtam` (now `@Deprecated`).
+  - Aligned `calculateDurmuhurtam` to use `_getVedicWeekday(date, sunrise)` and *Muhurta Chintamani* / JHora 1-indexed daytime slot indices (`Sun: [14], Mon: [9, 12], Tue: [4], Wed: [8], Thu: [4, 7], Fri: [2, 9], Sat: [1, 2]`).
+- **Golden & Panchanga test expectations (`test/fixtures/golden_charts.json`, `test/panchang_verification_test.dart`)**:
+  - Regenerated golden chart fixtures and updated Panchanga verification timings to reflect Hindu-rising sunrise/sunset, 1/15th-day Durmuhurtam, and true-MC Dig Bala.
+
+### Fixed
+- **Ashtottari Dasha balance (`dasha_service.dart`)**:
+  - Fixed `getAshtottariDasha` initial balance calculation to measure elapsed degrees across the planet's full 3- or 4-nakshatra group (`groupSize * nakshatraWidth`) rather than a single nakshatra (`nakshatraWidth`).
+- **Narayana Dasha progression & strength (`dasha_service.dart`)**:
+  - Fixed `getNarayanaDasha` sign direction check from 0-indexed `startingSign.number % 2 != 0` to `startingSign.isOdd`.
+  - Upgraded `_calculateSignSourceStrength` to the 4-tier Jaimini Rashi strength hierarchy (occupant count including Rahu/Ketu → Rashi Drishti from Jupiter/Mercury/lord → lord dignity, Atmakaraka, and modality → lord degree tie-breaker).
+- **Shadbala Dig Bala (`shadbala_service.dart`)**:
+  - Updated `_calculateDigBala` to use the actual Midheaven (`chart.houses.midheaven`) and IC (`(mc + 180.0) % 360.0`) for Sun/Mars and Moon/Venus instead of approximating them as `ascendant ± 90°`.
+
 ## [2.20.8] - 2026-11-15
 
 ### Added

@@ -44,6 +44,7 @@ class _PanchangScreenState extends State<PanchangScreen> {
   PanchaPakshiSchedule? _panchaPakshi;
   SankrantiInfo? _nextSankranti;
   List<VrathaOccurrence> _vrathas = [];
+  DrikPanchangExtras? _drikExtras;
 
   // Tab state
   int _selectedTabIndex = 0;
@@ -251,11 +252,16 @@ class _PanchangScreenState extends State<PanchangScreen> {
           date: _selectedDate,
           location: location,
         );
+        final drikExtras = await _panchangService.getDrikPanchangExtras(
+          dateTime: _selectedDate,
+          location: location,
+        );
         if (mounted) {
           setState(() {
             _panchaPakshi = pp;
             _nextSankranti = nextSk;
             _vrathas = vrathas;
+            _drikExtras = drikExtras;
           });
         }
       } catch (_) {}
@@ -778,6 +784,7 @@ class _PanchangScreenState extends State<PanchangScreen> {
                         child: PanchangElementsTab(
                           result: _result,
                           tithiJunction: _tithiJunction,
+                          extras: _drikExtras,
                           isLoading: _isLoading,
                         ),
                       ),
@@ -809,6 +816,7 @@ class _PanchangScreenState extends State<PanchangScreen> {
                         child: PanchangMuhurtaTab(
                           abhijit: _abhijit,
                           brahma: _brahma,
+                          extras: _drikExtras,
                           choghadiya: _choghadiya,
                         ),
                       ),

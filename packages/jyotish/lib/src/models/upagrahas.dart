@@ -112,10 +112,7 @@ class SpecialPoints {
 
 /// Complete Upagraha and Special Points bundle for a chart.
 class UpagrahaResult {
-  const UpagrahaResult({
-    required this.upagrahas,
-    required this.specialPoints,
-  });
+  const UpagrahaResult({required this.upagrahas, required this.specialPoints});
 
   final Map<UpagrahaType, UpagrahaInfo> upagrahas;
   final SpecialPoints specialPoints;

@@ -651,4 +651,462 @@ class MasaService {
 
     return PravishteInfo(day: dayNumber, monthName: monthName);
   }
+
+  /// Gets the Drik Ritu (tropical solar season) for a specific date.
+  Future<Ritu> getDrikRitu({
+    required DateTime dateTime,
+    required GeographicLocation location,
+  }) async {
+    final defaultFlags = CalculationFlags.defaultFlags();
+    final sunPos = await _ephemerisService.calculatePlanetPosition(
+      planet: Planet.sun,
+      dateTime: dateTime,
+      location: location,
+      flags: defaultFlags,
+    );
+    final ayanamsa = await _ephemerisService.getAyanamsa(
+      dateTime: dateTime,
+      mode: defaultFlags.siderealMode,
+    );
+    final tropicalLon = (sunPos.longitude + ayanamsa) % 360.0;
+
+    if (tropicalLon >= 330 || tropicalLon < 30) return Ritu.vasanta;
+    if (tropicalLon < 90) return Ritu.grishma;
+    if (tropicalLon < 150) return Ritu.varsha;
+    if (tropicalLon < 210) return Ritu.sharad;
+    if (tropicalLon < 270) return Ritu.hemanta;
+    return Ritu.shishira;
+  }
+
+  /// Gets the Vedic Ayana (sidereal solar half-year: Uttarayana or Dakshinayana).
+  Future<Ayana> getVedicAyana({
+    required DateTime dateTime,
+    required GeographicLocation location,
+  }) async {
+    final sunPos = await _ephemerisService.calculatePlanetPosition(
+      planet: Planet.sun,
+      dateTime: dateTime,
+      location: location,
+      flags: CalculationFlags.defaultFlags(),
+    );
+    final siderealLon = sunPos.longitude % 360.0;
+    if (siderealLon >= 270 || siderealLon < 90) {
+      return Ayana.uttarayana;
+    }
+    return Ayana.dakshinayana;
+  }
+
+  /// Computes astronomical epochs and parallel calendar dates (Kaliyuga, Kali Ahargana,
+  /// Julian Day, MJD, Rata Die, Julian Calendar Date, National Civil & Nirayana Dates).
+  Future<CalendarEpochs> getCalendarEpochs({
+    required DateTime dateTime,
+    required GeographicLocation location,
+  }) async {
+    final utcMidnight = DateTime.utc(
+      dateTime.year,
+      dateTime.month,
+      dateTime.day,
+    );
+    final jd = _gregorianToJulianDay(utcMidnight);
+    final mjd = jd - 2400000.5;
+    final rataDie = (jd - 1721424.5).floor();
+    final kaliAhargana = (jd - 588465.5).floor();
+    final julianCal = _julianDayToJulianDate(jd);
+    final nationalCivil = _gregorianToNationalCivil(dateTime);
+
+    final flags = CalculationFlags.defaultFlags();
+    final ayanamsa = await _ephemerisService.getAyanamsa(
+      dateTime: dateTime,
+      mode: flags.siderealMode,
+    );
+    final sunPos = await _ephemerisService.calculatePlanetPosition(
+      planet: Planet.sun,
+      dateTime: dateTime,
+      location: location,
+      flags: flags,
+    );
+
+    final nirayana = await _calculateNationalNirayanaDate(
+      dateTime: dateTime,
+      location: location,
+      sunLon: sunPos.longitude,
+      flags: flags,
+      civilShakaYear: nationalCivil.$1,
+    );
+
+    final kaliyugaYear = nationalCivil.$1 + 3179;
+
+    return CalendarEpochs(
+      kaliyugaYear: kaliyugaYear,
+      kaliAhargana: kaliAhargana,
+      julianDay: jd,
+      modifiedJulianDay: mjd,
+      rataDie: rataDie,
+      julianCalendarYear: julianCal.$1,
+      julianCalendarMonth: julianCal.$2,
+      julianCalendarDay: julianCal.$3,
+      nationalCivilShakaYear: nationalCivil.$1,
+      nationalCivilMonth: nationalCivil.$2,
+      nationalCivilMonthName: nationalCivil.$3,
+      nationalCivilDay: nationalCivil.$4,
+      nationalNirayanaShakaYear: nirayana.$1,
+      nationalNirayanaMonth: nirayana.$2,
+      nationalNirayanaMonthName: nirayana.$3,
+      nationalNirayanaDay: nirayana.$4,
+      lahiriAyanamsha: ayanamsa,
+    );
+  }
+
+  /// Calculates the 10-lord Mantri Mandala (Dashadhikari) for the Samvat year
+  /// containing [gregorianYear] (based on Chaitra Shukla 1 and the 9 solar ingresses).
+  Future<MantriMandala> getMantriMandala({
+    required int gregorianYear,
+    required GeographicLocation location,
+  }) async {
+    final flags = CalculationFlags.defaultFlags();
+
+    // Estimate Mesha Sankranti around April 14 of gregorianYear
+    final mesha = await _findSunLongitudeCrossing(
+      approxDate: DateTime.utc(gregorianYear, 4, 14),
+      targetLongitude: 0.0,
+      location: location,
+      flags: flags,
+    );
+    final karka = await _findSunLongitudeCrossing(
+      approxDate: DateTime.utc(gregorianYear, 7, 16),
+      targetLongitude: 90.0,
+      location: location,
+      flags: flags,
+    );
+    final simha = await _findSunLongitudeCrossing(
+      approxDate: DateTime.utc(gregorianYear, 8, 17),
+      targetLongitude: 120.0,
+      location: location,
+      flags: flags,
+    );
+    final kanya = await _findSunLongitudeCrossing(
+      approxDate: DateTime.utc(gregorianYear, 9, 17),
+      targetLongitude: 150.0,
+      location: location,
+      flags: flags,
+    );
+    final tula = await _findSunLongitudeCrossing(
+      approxDate: DateTime.utc(gregorianYear, 10, 17),
+      targetLongitude: 180.0,
+      location: location,
+      flags: flags,
+    );
+    final dhanu = await _findSunLongitudeCrossing(
+      approxDate: DateTime.utc(gregorianYear, 12, 16),
+      targetLongitude: 240.0,
+      location: location,
+      flags: flags,
+    );
+    final makara = await _findSunLongitudeCrossing(
+      approxDate: DateTime.utc(gregorianYear + 1, 1, 14),
+      targetLongitude: 270.0,
+      location: location,
+      flags: flags,
+    );
+    final meena = await _findSunLongitudeCrossing(
+      approxDate: DateTime.utc(gregorianYear + 1, 3, 14),
+      targetLongitude: 330.0,
+      location: location,
+      flags: flags,
+    );
+    final ardra = await _findSunLongitudeCrossing(
+      approxDate: DateTime.utc(gregorianYear, 6, 22),
+      targetLongitude: 66.66666666666667,
+      location: location,
+      flags: flags,
+    );
+
+    // Chaitra Shukla Pratipada: first sunrise after the New Moon preceding Mesha Sankranti
+    final chaitraNewMoon = await _findPrecedingNewMoon(
+      before: mesha,
+      location: location,
+      flags: flags,
+    );
+    final chaitraPratipadaDay = chaitraNewMoon.add(const Duration(hours: 6));
+
+    return MantriMandala(
+      vikramSamvat: gregorianYear + 57,
+      raja: _planetForWeekday(_localWeekday(chaitraPratipadaDay, location)),
+      mantri: _planetForWeekday(_localWeekday(mesha, location)),
+      sasyadhipati: _planetForWeekday(_localWeekday(karka, location)),
+      senadhipati: _planetForWeekday(_localWeekday(simha, location)),
+      dhanadhipati: _planetForWeekday(_localWeekday(kanya, location)),
+      rasadhipati: _planetForWeekday(_localWeekday(tula, location)),
+      dhanyadhipati: _planetForWeekday(_localWeekday(dhanu, location)),
+      nirasadhipati: _planetForWeekday(_localWeekday(makara, location)),
+      phaladhipati: _planetForWeekday(_localWeekday(meena, location)),
+      meghadhipati: _planetForWeekday(_localWeekday(ardra, location)),
+    );
+  }
+
+  double _gregorianToJulianDay(DateTime utc) {
+    int y = utc.year;
+    int m = utc.month;
+    final d =
+        utc.day + (utc.hour + utc.minute / 60.0 + utc.second / 3600.0) / 24.0;
+    if (m <= 2) {
+      y -= 1;
+      m += 12;
+    }
+    final a = y ~/ 100;
+    final b = 2 - a + (a ~/ 4);
+    return (365.25 * (y + 4716)).floor() +
+        (30.6001 * (m + 1)).floor() +
+        d +
+        b -
+        1524.5;
+  }
+
+  (int, int, int) _julianDayToJulianDate(double jd) {
+    final z = (jd + 0.5).floor();
+    final a = z;
+    final b = a + 1524;
+    final c = ((b - 122.1) / 365.25).floor();
+    final d = (365.25 * c).floor();
+    final e = ((b - d) / 30.6001).floor();
+    final day = b - d - (30.6001 * e).floor();
+    final month = e < 14 ? e - 1 : e - 13;
+    final year = month > 2 ? c - 4716 : c - 4715;
+    return (year, month, day);
+  }
+
+  static const _sakaMonthNames = [
+    'Chaitra',
+    'Vaishakha',
+    'Jyeshtha',
+    'Ashadha',
+    'Shravana',
+    'Bhadrapada',
+    'Ashwin',
+    'Kartika',
+    'Margashirsha',
+    'Pausha',
+    'Magha',
+    'Phalguna',
+  ];
+
+  bool _isGregorianLeapYear(int year) =>
+      (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
+
+  (int, int, String, int) _gregorianToNationalCivil(DateTime dt) {
+    final isLeap = _isGregorianLeapYear(dt.year);
+    final chaitraStart = DateTime.utc(dt.year, 3, isLeap ? 21 : 22);
+    final target = DateTime.utc(dt.year, dt.month, dt.day);
+
+    final int shakaYear;
+    final int daysSinceStart;
+    final bool yearIsLeap;
+    if (!target.isBefore(chaitraStart)) {
+      shakaYear = dt.year - 78;
+      daysSinceStart = target.difference(chaitraStart).inDays;
+      yearIsLeap = isLeap;
+    } else {
+      final prevLeap = _isGregorianLeapYear(dt.year - 1);
+      final prevStart = DateTime.utc(dt.year - 1, 3, prevLeap ? 21 : 22);
+      shakaYear = dt.year - 79;
+      daysSinceStart = target.difference(prevStart).inDays;
+      yearIsLeap = prevLeap;
+    }
+
+    final monthLengths = [
+      yearIsLeap ? 31 : 30,
+      31,
+      31,
+      31,
+      31,
+      31,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+    ];
+
+    int rem = daysSinceStart;
+    int monthIdx = 0;
+    while (monthIdx < 11 && rem >= monthLengths[monthIdx]) {
+      rem -= monthLengths[monthIdx];
+      monthIdx++;
+    }
+    return (shakaYear, monthIdx + 1, _sakaMonthNames[monthIdx], rem + 1);
+  }
+
+  Future<(int, int, String, int)> _calculateNationalNirayanaDate({
+    required DateTime dateTime,
+    required GeographicLocation location,
+    required double sunLon,
+    required CalculationFlags flags,
+    required int civilShakaYear,
+  }) async {
+    final rashiIndex = (sunLon / 30.0).floor() % 12;
+    final sankrantiLon = rashiIndex * 30.0;
+    final daysInSign = (sunLon - sankrantiLon).clamp(0.0, 30.0);
+    final approxSankranti = dateTime.subtract(
+      Duration(hours: (daysInSign * 24).round()),
+    );
+    final sankranti = await _findSunLongitudeCrossing(
+      approxDate: approxSankranti,
+      targetLongitude: sankrantiLon,
+      location: location,
+      flags: flags,
+    );
+    final localDate = DateTime.utc(dateTime.year, dateTime.month, dateTime.day);
+    final sankrantiLocal = sankranti.add(
+      Duration(minutes: (location.longitude * 4).round()),
+    );
+    final sankrantiDay = DateTime.utc(
+      sankrantiLocal.year,
+      sankrantiLocal.month,
+      sankrantiLocal.day,
+    );
+    final day = localDate.difference(sankrantiDay).inDays + 1;
+    final nirayanaMonthIdx = (rashiIndex + 1) % 12;
+    return (
+      civilShakaYear,
+      nirayanaMonthIdx + 1,
+      _sakaMonthNames[nirayanaMonthIdx],
+      day.clamp(1, 32),
+    );
+  }
+
+  Future<DateTime> _findSunLongitudeCrossing({
+    required DateTime approxDate,
+    required double targetLongitude,
+    required GeographicLocation location,
+    required CalculationFlags flags,
+  }) async {
+    var low = approxDate.subtract(const Duration(days: 5));
+    var high = approxDate.add(const Duration(days: 5));
+    for (int i = 0; i < 36; i++) {
+      final mid = low.add(
+        Duration(milliseconds: high.difference(low).inMilliseconds ~/ 2),
+      );
+      final pos = await _ephemerisService.calculatePlanetPosition(
+        planet: Planet.sun,
+        dateTime: mid,
+        location: location,
+        flags: flags,
+      );
+      var diff = (pos.longitude - targetLongitude) % 360.0;
+      if (diff > 180.0) diff -= 360.0;
+      if (diff < 0) {
+        low = mid;
+      } else {
+        high = mid;
+      }
+    }
+    return low.add(
+      Duration(milliseconds: high.difference(low).inMilliseconds ~/ 2),
+    );
+  }
+
+  Future<DateTime> _findPrecedingNewMoon({
+    required DateTime before,
+    required GeographicLocation location,
+    required CalculationFlags flags,
+  }) async {
+    var cursor = before.subtract(const Duration(days: 2));
+    for (int i = 0; i < 32; i++) {
+      final sun = await _ephemerisService.calculatePlanetPosition(
+        planet: Planet.sun,
+        dateTime: cursor,
+        location: location,
+        flags: flags,
+      );
+      final moon = await _ephemerisService.calculatePlanetPosition(
+        planet: Planet.moon,
+        dateTime: cursor,
+        location: location,
+        flags: flags,
+      );
+      final elong = (moon.longitude - sun.longitude) % 360.0;
+      if (elong < 20.0 || elong > 340.0) {
+        // Refine new moon via binary search
+        var low = cursor.subtract(const Duration(days: 2));
+        var high = cursor.add(const Duration(days: 2));
+        for (int j = 0; j < 32; j++) {
+          final mid = low.add(
+            Duration(milliseconds: high.difference(low).inMilliseconds ~/ 2),
+          );
+          final s = await _ephemerisService.calculatePlanetPosition(
+            planet: Planet.sun,
+            dateTime: mid,
+            location: location,
+            flags: flags,
+          );
+          final m = await _ephemerisService.calculatePlanetPosition(
+            planet: Planet.moon,
+            dateTime: mid,
+            location: location,
+            flags: flags,
+          );
+          var diff = (m.longitude - s.longitude) % 360.0;
+          if (diff > 180.0) diff -= 360.0;
+          if (diff < 0) {
+            low = mid;
+          } else {
+            high = mid;
+          }
+        }
+        return low.add(
+          Duration(milliseconds: high.difference(low).inMilliseconds ~/ 2),
+        );
+      }
+      cursor = cursor.subtract(const Duration(days: 1));
+    }
+    return before.subtract(const Duration(days: 15));
+  }
+
+  int _localWeekday(DateTime utcTime, GeographicLocation location) {
+    final local = utcTime.add(
+      Duration(minutes: (location.longitude * 4).round()),
+    );
+    return local.weekday % 7; // Sunday=0 .. Saturday=6
+  }
+
+  Planet _planetForWeekday(int sundayZeroWeekday) {
+    return switch (sundayZeroWeekday % 7) {
+      0 => Planet.sun,
+      1 => Planet.moon,
+      2 => Planet.mars,
+      3 => Planet.mercury,
+      4 => Planet.jupiter,
+      5 => Planet.venus,
+      _ => Planet.saturn,
+    };
+  }
+
+  /// Calculates the Barhaspatya (60-year Jovian) Samvatsara transition
+  /// occurring in [gregorianYear] using the Surya Siddhanta Jovian year
+  /// length (~361.026721 days).
+  SamvatsaraTransition getSamvatsaraTransition({required int gregorianYear}) {
+    // Anchor: Siddharthi (52) -> Raudra (53) at 2026-04-21 10:23:00 UTC (15:53 IST).
+    const double jovianYearDays = 361.026721;
+    final anchorUtc = DateTime.utc(2026, 4, 21, 10, 23);
+    const anchorNextIdx = 53; // Raudra
+
+    final targetMid = DateTime.utc(gregorianYear, 7, 1);
+    final approxYears =
+        targetMid.difference(anchorUtc).inMilliseconds /
+        (86400000.0 * jovianYearDays);
+    final k = approxYears.round();
+    final transitionUtc = anchorUtc.add(
+      Duration(milliseconds: (k * jovianYearDays * 86400000.0).round()),
+    );
+
+    final nextIdx = ((anchorNextIdx + k) % 60 + 60) % 60;
+    final currentIdx = (nextIdx - 1 + 60) % 60;
+
+    return SamvatsaraTransition(
+      currentSamvatsara: Samvatsara.getSamvatsaraName(currentIdx),
+      nextSamvatsara: Samvatsara.getSamvatsaraName(nextIdx),
+      transitionTime: transitionUtc,
+    );
+  }
 }

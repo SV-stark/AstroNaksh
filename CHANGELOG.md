@@ -2,9 +2,21 @@
 
 All notable changes to AstroNaksh are documented in this file.
 
+## [Unreleased] - 2026-12-04
+
+### Added
+- **Synced `packages/jyotish` (`469c058`) & Wired New Panchang/Muhurta APIs**:
+  - Synced updated `jyotish` files (`jyotish_core.dart`, `muhurta.dart`, `muhurta_service.dart`, `ritual_service.dart`, `masa_service.dart`, `panchanga_service.dart`, `panchang_strength_service.dart`, `API_REFERENCE.md`, `CHANGELOG.md`).
+  - Extended `DrikPanchangExtras` and `PanchangService.getDrikPanchangExtras` with `samvatsaraTransition` (`getSamvatsaraTransition`), `homahutiDeity` (`getHomahutiDeity`), `suryaBaana` (`calculateSuryaBaana`), `goodTarabalamNakshatras` (`getGoodTarabalamNakshatras`), `suryaPadaTransitions` (`getDailySuryaPadaTransitions`), and `panchakaRahitaSchedule` (`getDailyPanchakaRahitaSchedule`).
+  - Wired Barhaspatya Samvatsara transition, Homahuti deity, Surya Baana, Surya Nakshatra Pada transitions, and Good Tarabalam Stars into `PanchangElementsTab`, and the full sunrise-to-sunrise `Panchaka Rahita Muhurta Schedule` into `PanchangMuhurtaTab`.
+
 ## [Unreleased] - 2026-12-03
 
 ### Added
+- **Extended Day Panchang & DrikPanchang Parity (`PanchangService`, `PanchangElementsTab`, `PanchangMuhurtaTab`, `PanchangInauspiciousTab`)**:
+  - Synced `packages/jyotish/lib` with upstream `e17bcb2` (`drikpanchang_parity_test.dart` additions).
+  - Wired `DrikPanchangExtras` into `PanchangElementsTab` and `PanchangMuhurtaTab`: Kaliyuga year, Kali Ahargana, Dinamana/Ratrimana/Madhyahna, Nakshatra/Yoga/Karana end times, Vijaya/Godhuli/Pratah Sandhya/Sayahna Sandhya/Nishita Muhurtas, Anandadi & Tamil Yoga, Jeevanama & Netrama, Dishashool, Nakshatra Shool, Rahu/Chandra/Bhadra Vasa, Baana, Monthly Panchaka, Vinchhudo, and Ganda Moola indicators.
+  - Added 1/15th-daytime `Durmuhurtam` windows to `PanchangService.getInauspicious`.
 - **Upagrahas & Special Points (Togglable)**:
   - Added `includeUpagrahas` toggle to `ChartCustomization` and `SettingsScreen`, wired through `KPChartService.generateCompleteChart` (`calculateVedicChart(..., includeUpagrahas: ...)`).
   - Added **Special Points (Sphutas & Bindus)** (`Bhrigu Bindu`, `Yogi`, `Avayogi`, `Sahayogi`, `Beeja`, `Kshetra Sphuta`) and **Upagrahas** (5 Aprakasha + `Gulika`, `Mandi`, `Kaala`, `Mrityu`, `Artha Prahara`, `Yamaghantaka`) cards to `DetailsTab`.

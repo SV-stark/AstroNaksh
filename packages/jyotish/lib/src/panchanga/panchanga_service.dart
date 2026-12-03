@@ -1396,6 +1396,497 @@ class PanchangaService {
     return searchStart;
   }
 
+  /// Gets the end time of the current Karana (when elongation crosses the next 6° multiple).
+  Future<DateTime> getKaranaEndTime({
+    required DateTime dateTime,
+    required GeographicLocation location,
+  }) async {
+    final karana = await getKarana(dateTime: dateTime, location: location);
+    final nextKarana = (karana.number % 60) + 1;
+    return getKaranaJunction(
+      targetKaranaNumber: nextKarana,
+      startFrom: dateTime,
+      location: location,
+    );
+  }
+
+  /// Gets the exact junction (change point) of a specific Karana (1-60).
+  Future<DateTime> getKaranaJunction({
+    required int targetKaranaNumber,
+    required DateTime startFrom,
+    required GeographicLocation location,
+  }) async {
+    if (targetKaranaNumber < 1 || targetKaranaNumber > 60) {
+      throw ArgumentError('Karana number must be between 1 and 60');
+    }
+    final targetElongation = ((targetKaranaNumber - 1) * 6.0) % 360.0;
+    final flags = CalculationFlags.defaultFlags();
+
+    var searchStart = startFrom;
+    var searchEnd = startFrom.add(const Duration(hours: 24));
+    while (searchEnd.difference(searchStart).inDays < 35) {
+      final sun = await _ephemerisService.calculatePlanetPosition(
+        planet: Planet.sun,
+        dateTime: searchEnd,
+        location: location,
+        flags: flags,
+      );
+      final moon = await _ephemerisService.calculatePlanetPosition(
+        planet: Planet.moon,
+        dateTime: searchEnd,
+        location: location,
+        flags: flags,
+      );
+      final elong = (moon.longitude - sun.longitude + 360) % 360;
+      var diff = (elong - targetElongation) % 360;
+      if (diff > 180) diff -= 360;
+      if (diff >= 0 && diff < 25) break;
+      searchEnd = searchEnd.add(const Duration(hours: 12));
+    }
+
+    for (int i = 0; i < 40; i++) {
+      final mid = searchStart.add(
+        Duration(
+          milliseconds: searchEnd.difference(searchStart).inMilliseconds ~/ 2,
+        ),
+      );
+      final sun = await _ephemerisService.calculatePlanetPosition(
+        planet: Planet.sun,
+        dateTime: mid,
+        location: location,
+        flags: flags,
+      );
+      final moon = await _ephemerisService.calculatePlanetPosition(
+        planet: Planet.moon,
+        dateTime: mid,
+        location: location,
+        flags: flags,
+      );
+      final elong = (moon.longitude - sun.longitude + 360) % 360;
+      final diff = (elong - targetElongation + 180) % 360 - 180;
+      if (diff.abs() < 0.0001) {
+        searchStart = mid;
+        break;
+      }
+      if (diff < 0) {
+        searchStart = mid;
+      } else {
+        searchEnd = mid;
+      }
+    }
+    return searchStart;
+  }
+
+  /// Calculates Dinamana (day length), Ratrimana (night length), and Madhyahna (solar noon).
+  Future<DayNightMetrics> calculateDayNightMetrics({
+    required DateTime date,
+    required GeographicLocation location,
+  }) async {
+    final (sunrise, sunset) = await _calculateSunriseSunset(
+      dateTime: date,
+      location: location,
+    );
+    final nextDay = date.add(const Duration(days: 1));
+    final (nextSunrise, _) = await _calculateSunriseSunset(
+      dateTime: nextDay,
+      location: location,
+    );
+    final dinamana = sunset.difference(sunrise);
+    final ratrimana = nextSunrise.difference(sunset);
+    final madhyahna = sunrise.add(
+      Duration(milliseconds: dinamana.inMilliseconds ~/ 2),
+    );
+    return DayNightMetrics(
+      date: date,
+      sunrise: sunrise,
+      sunset: sunset,
+      nextSunrise: nextSunrise,
+      dinamana: dinamana,
+      ratrimana: ratrimana,
+      madhyahna: madhyahna,
+    );
+  }
+
+  /// Calculates Vijaya Muhurta (11th of 15 daytime Muhurtas).
+  Future<PanchangaTimePeriod> calculateVijayaMuhurta({
+    required DateTime date,
+    required GeographicLocation location,
+  }) async {
+    final (sunrise, sunset) = await _calculateSunriseSunset(
+      dateTime: date,
+      location: location,
+    );
+    final muhurta = Duration(
+      milliseconds: (sunset.difference(sunrise).inMilliseconds / 15).round(),
+    );
+    final start = sunrise.add(muhurta * 10);
+    return PanchangaTimePeriod(start: start, end: start.add(muhurta));
+  }
+
+  /// Calculates Godhuli Muhurta (24-minute twilight window centered on sunset).
+  Future<PanchangaTimePeriod> calculateGodhuliMuhurta({
+    required DateTime date,
+    required GeographicLocation location,
+  }) async {
+    final (_, sunset) = await _calculateSunriseSunset(
+      dateTime: date,
+      location: location,
+    );
+    return PanchangaTimePeriod(
+      start: sunset.subtract(const Duration(minutes: 12)),
+      end: sunset.add(const Duration(minutes: 12)),
+    );
+  }
+
+  /// Calculates Pratah Sandhya (1.5 night-muhurtas before sunrise until sunrise).
+  Future<PanchangaTimePeriod> calculatePratahSandhya({
+    required DateTime date,
+    required GeographicLocation location,
+  }) async {
+    final (sunrise, _) = await _calculateSunriseSunset(
+      dateTime: date,
+      location: location,
+    );
+    final prevDay = date.subtract(const Duration(days: 1));
+    final (_, prevSunset) = await _calculateSunriseSunset(
+      dateTime: prevDay,
+      location: location,
+    );
+    final nightMuhurtaMs = sunrise.difference(prevSunset).inMilliseconds / 15.0;
+    final sandhyaDuration = Duration(
+      milliseconds: (nightMuhurtaMs * 1.5).round(),
+    );
+    return PanchangaTimePeriod(
+      start: sunrise.subtract(sandhyaDuration),
+      end: sunrise,
+    );
+  }
+
+  /// Calculates Sayahna Sandhya (from sunset for 1.5 night-muhurtas).
+  Future<PanchangaTimePeriod> calculateSayahnaSandhya({
+    required DateTime date,
+    required GeographicLocation location,
+  }) async {
+    final metrics = await calculateDayNightMetrics(
+      date: date,
+      location: location,
+    );
+    final nightMuhurtaMs = metrics.ratrimana.inMilliseconds / 15.0;
+    final sandhyaDuration = Duration(
+      milliseconds: (nightMuhurtaMs * 1.5).round(),
+    );
+    return PanchangaTimePeriod(
+      start: metrics.sunset,
+      end: metrics.sunset.add(sandhyaDuration),
+    );
+  }
+
+  /// Calculates Nishita Muhurta (8th of 15 nighttime Muhurtas, midnight period).
+  Future<PanchangaTimePeriod> calculateNishitaMuhurta({
+    required DateTime date,
+    required GeographicLocation location,
+  }) async {
+    final metrics = await calculateDayNightMetrics(
+      date: date,
+      location: location,
+    );
+    final nightMuhurta = Duration(
+      milliseconds: (metrics.ratrimana.inMilliseconds / 15.0).round(),
+    );
+    final start = metrics.sunset.add(nightMuhurta * 7);
+    return PanchangaTimePeriod(start: start, end: start.add(nightMuhurta));
+  }
+
+  /// Lists all Tithi transitions occurring during the Panchang day (sunrise to next sunrise).
+  Future<List<PanchangaTransition<TithiInfo>>> getDailyTithiTransitions({
+    required DateTime date,
+    required GeographicLocation location,
+  }) async {
+    final metrics = await calculateDayNightMetrics(
+      date: date,
+      location: location,
+    );
+    final results = <PanchangaTransition<TithiInfo>>[];
+    var cursor = metrics.sunrise;
+    while (cursor.isBefore(metrics.nextSunrise)) {
+      final info = await getTithi(dateTime: cursor, location: location);
+      final end = await getTithiEndTime(dateTime: cursor, location: location);
+      final clampedEnd = end.isBefore(metrics.nextSunrise)
+          ? end
+          : metrics.nextSunrise;
+      results.add(
+        PanchangaTransition(value: info, start: cursor, end: clampedEnd),
+      );
+      if (!end.isBefore(metrics.nextSunrise)) break;
+      cursor = end.add(const Duration(seconds: 5));
+    }
+    return results;
+  }
+
+  /// Lists all Karana transitions occurring during the Panchang day (sunrise to next sunrise).
+  Future<List<PanchangaTransition<KaranaInfo>>> getDailyKaranaTransitions({
+    required DateTime date,
+    required GeographicLocation location,
+  }) async {
+    final metrics = await calculateDayNightMetrics(
+      date: date,
+      location: location,
+    );
+    final results = <PanchangaTransition<KaranaInfo>>[];
+    var cursor = metrics.sunrise;
+    while (cursor.isBefore(metrics.nextSunrise)) {
+      final info = await getKarana(dateTime: cursor, location: location);
+      final end = await getKaranaEndTime(dateTime: cursor, location: location);
+      final clampedEnd = end.isBefore(metrics.nextSunrise)
+          ? end
+          : metrics.nextSunrise;
+      results.add(
+        PanchangaTransition(value: info, start: cursor, end: clampedEnd),
+      );
+      if (!end.isBefore(metrics.nextSunrise)) break;
+      cursor = end.add(const Duration(seconds: 5));
+    }
+    return results;
+  }
+
+  /// Lists all Moon Nakshatra transitions occurring during the Panchang day (sunrise to next sunrise).
+  Future<List<PanchangaTransition<NakshatraInfo>>>
+  getDailyNakshatraTransitions({
+    required DateTime date,
+    required GeographicLocation location,
+  }) async {
+    final metrics = await calculateDayNightMetrics(
+      date: date,
+      location: location,
+    );
+    final results = <PanchangaTransition<NakshatraInfo>>[];
+    var cursor = metrics.sunrise;
+    while (cursor.isBefore(metrics.nextSunrise)) {
+      final info = await getNakshatra(dateTime: cursor, location: location);
+      final end = await getNakshatraEndTime(
+        dateTime: cursor,
+        location: location,
+      );
+      final clampedEnd = end.isBefore(metrics.nextSunrise)
+          ? end
+          : metrics.nextSunrise;
+      results.add(
+        PanchangaTransition(value: info, start: cursor, end: clampedEnd),
+      );
+      if (!end.isBefore(metrics.nextSunrise)) break;
+      cursor = end.add(const Duration(seconds: 5));
+    }
+    return results;
+  }
+
+  /// Lists all Moon Nakshatra Pada transitions occurring during the Panchang day.
+  Future<List<PanchangaTransition<NakshatraInfo>>>
+  getDailyNakshatraPadaTransitions({
+    required DateTime date,
+    required GeographicLocation location,
+  }) async {
+    final metrics = await calculateDayNightMetrics(
+      date: date,
+      location: location,
+    );
+    final flags = CalculationFlags.defaultFlags();
+    final results = <PanchangaTransition<NakshatraInfo>>[];
+    const padaSpan = 360.0 / 108.0; // 3°20' per Pada
+    var cursor = metrics.sunrise;
+
+    while (cursor.isBefore(metrics.nextSunrise)) {
+      final info = await getNakshatra(dateTime: cursor, location: location);
+      final moonPos = await _ephemerisService.calculatePlanetPosition(
+        planet: Planet.moon,
+        dateTime: cursor,
+        location: location,
+        flags: flags,
+      );
+      final currentPadaIdx = (moonPos.longitude / padaSpan).floor() % 108;
+      final nextTargetLon = ((currentPadaIdx + 1) * padaSpan) % 360.0;
+      final end = await _findPlanetLongitudeCrossing(
+        planet: Planet.moon,
+        targetLongitude: nextTargetLon,
+        startFrom: cursor,
+        maxHours: 16,
+        location: location,
+        flags: flags,
+      );
+      final clampedEnd = end.isBefore(metrics.nextSunrise)
+          ? end
+          : metrics.nextSunrise;
+      results.add(
+        PanchangaTransition(value: info, start: cursor, end: clampedEnd),
+      );
+      if (!end.isBefore(metrics.nextSunrise)) break;
+      cursor = end.add(const Duration(seconds: 5));
+    }
+    return results;
+  }
+
+  /// Lists all Yoga transitions occurring during the Panchang day (sunrise to next sunrise).
+  Future<List<PanchangaTransition<YogaInfo>>> getDailyYogaTransitions({
+    required DateTime date,
+    required GeographicLocation location,
+  }) async {
+    final metrics = await calculateDayNightMetrics(
+      date: date,
+      location: location,
+    );
+    final results = <PanchangaTransition<YogaInfo>>[];
+    var cursor = metrics.sunrise;
+    while (cursor.isBefore(metrics.nextSunrise)) {
+      final info = await getYoga(dateTime: cursor, location: location);
+      final end = await getYogaEndTime(dateTime: cursor, location: location);
+      final clampedEnd = end.isBefore(metrics.nextSunrise)
+          ? end
+          : metrics.nextSunrise;
+      results.add(
+        PanchangaTransition(value: info, start: cursor, end: clampedEnd),
+      );
+      if (!end.isBefore(metrics.nextSunrise)) break;
+      cursor = end.add(const Duration(seconds: 5));
+    }
+    return results;
+  }
+
+  /// Lists all Surya Nakshatra (and Pada) transitions during the Panchang day.
+  Future<List<PanchangaTransition<NakshatraInfo>>>
+  getDailySuryaNakshatraTransitions({
+    required DateTime date,
+    required GeographicLocation location,
+  }) async {
+    final metrics = await calculateDayNightMetrics(
+      date: date,
+      location: location,
+    );
+    final flags = CalculationFlags.defaultFlags();
+    final results = <PanchangaTransition<NakshatraInfo>>[];
+    const nakSpan = 360.0 / 27.0;
+    var cursor = metrics.sunrise;
+
+    while (cursor.isBefore(metrics.nextSunrise)) {
+      final sunPos = await _ephemerisService.calculatePlanetPosition(
+        planet: Planet.sun,
+        dateTime: cursor,
+        location: location,
+        flags: flags,
+      );
+      final nak = _calculateNakshatra(sunPos);
+      final nextTargetLon = (nak.number * nakSpan) % 360.0;
+      final end = await _findPlanetLongitudeCrossing(
+        planet: Planet.sun,
+        targetLongitude: nextTargetLon,
+        startFrom: cursor,
+        maxHours: 26,
+        location: location,
+        flags: flags,
+      );
+      final clampedEnd = end.isBefore(metrics.nextSunrise)
+          ? end
+          : metrics.nextSunrise;
+      results.add(
+        PanchangaTransition(value: nak, start: cursor, end: clampedEnd),
+      );
+      if (!end.isBefore(metrics.nextSunrise)) break;
+      cursor = end.add(const Duration(seconds: 10));
+    }
+    return results;
+  }
+
+  /// Lists all Surya Nakshatra Pada transitions during the Panchang day (3°20' steps).
+  Future<List<PanchangaTransition<NakshatraInfo>>>
+  getDailySuryaPadaTransitions({
+    required DateTime date,
+    required GeographicLocation location,
+  }) async {
+    final metrics = await calculateDayNightMetrics(
+      date: date,
+      location: location,
+    );
+    final flags = CalculationFlags.defaultFlags();
+    final results = <PanchangaTransition<NakshatraInfo>>[];
+    const padaSpan = 360.0 / 108.0;
+    var cursor = metrics.sunrise;
+
+    while (cursor.isBefore(metrics.nextSunrise)) {
+      final sunPos = await _ephemerisService.calculatePlanetPosition(
+        planet: Planet.sun,
+        dateTime: cursor,
+        location: location,
+        flags: flags,
+      );
+      final nak = _calculateNakshatra(sunPos);
+      final currentPadaIdx = (sunPos.longitude / padaSpan).floor() % 108;
+      final nextTargetLon = ((currentPadaIdx + 1) * padaSpan) % 360.0;
+      final end = await _findPlanetLongitudeCrossing(
+        planet: Planet.sun,
+        targetLongitude: nextTargetLon,
+        startFrom: cursor,
+        maxHours: 96,
+        location: location,
+        flags: flags,
+      );
+      final clampedEnd = end.isBefore(metrics.nextSunrise)
+          ? end
+          : metrics.nextSunrise;
+      results.add(
+        PanchangaTransition(value: nak, start: cursor, end: clampedEnd),
+      );
+      if (!end.isBefore(metrics.nextSunrise)) break;
+      cursor = end.add(const Duration(seconds: 10));
+    }
+    return results;
+  }
+
+  Future<DateTime> _findPlanetLongitudeCrossing({
+    required Planet planet,
+    required double targetLongitude,
+    required DateTime startFrom,
+    required int maxHours,
+    required GeographicLocation location,
+    required CalculationFlags flags,
+  }) async {
+    var low = startFrom;
+    var high = startFrom.add(Duration(hours: maxHours));
+    final highPos = await _ephemerisService.calculatePlanetPosition(
+      planet: planet,
+      dateTime: high,
+      location: location,
+      flags: flags,
+    );
+    var highDiff = (highPos.longitude - targetLongitude) % 360.0;
+    if (highDiff > 180.0) highDiff -= 360.0;
+    if (highDiff < 0) {
+      return high.add(const Duration(days: 1));
+    }
+
+    for (int i = 0; i < 36; i++) {
+      final mid = low.add(
+        Duration(milliseconds: high.difference(low).inMilliseconds ~/ 2),
+      );
+      final pos = await _ephemerisService.calculatePlanetPosition(
+        planet: planet,
+        dateTime: mid,
+        location: location,
+        flags: flags,
+      );
+      var diff = (pos.longitude - targetLongitude) % 360.0;
+      if (diff > 180.0) diff -= 360.0;
+      if (diff.abs() < 0.0001) {
+        return mid;
+      }
+      if (diff < 0) {
+        low = mid;
+      } else {
+        high = mid;
+      }
+    }
+    return low.add(
+      Duration(milliseconds: high.difference(low).inMilliseconds ~/ 2),
+    );
+  }
+
   /// Gets detailed Moon phase information.
   ///
   /// Calculates percent illumination, lunar age, and elongation velocity
@@ -1583,4 +2074,44 @@ class MoonPhaseDetails {
 
   bool get isFullMoon => illumination > 95;
   bool get isNewMoon => illumination < 5;
+}
+
+/// Daylight and nighttime duration metrics for a Panchang day.
+class DayNightMetrics {
+  const DayNightMetrics({
+    required this.date,
+    required this.sunrise,
+    required this.sunset,
+    required this.nextSunrise,
+    required this.dinamana,
+    required this.ratrimana,
+    required this.madhyahna,
+  });
+
+  final DateTime date;
+  final DateTime sunrise;
+  final DateTime sunset;
+  final DateTime nextSunrise;
+
+  /// Daytime duration (sunrise to sunset).
+  final Duration dinamana;
+
+  /// Nighttime duration (sunset to next sunrise).
+  final Duration ratrimana;
+
+  /// Solar noon (midpoint between sunrise and sunset).
+  final DateTime madhyahna;
+}
+
+/// A Panchang element paired with its active [start] and [end] window.
+class PanchangaTransition<T> {
+  const PanchangaTransition({
+    required this.value,
+    required this.start,
+    required this.end,
+  });
+
+  final T value;
+  final DateTime start;
+  final DateTime end;
 }

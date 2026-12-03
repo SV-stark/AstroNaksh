@@ -693,16 +693,98 @@ enum SpecialYogaType {
   amritSiddhi('Amrit Siddhi Yog', true),
   guruPushya('Guru Pushya Yog', true),
   raviPushya('Ravi Pushya Yog', true),
+  raviYoga('Ravi Yog', true),
   dwiPushkar(
     'Dwi Pushkar Yog',
     false,
   ), // False because it's repetitive, can be good or bad
-  triPushkar('Tri Pushkar Yog', false); // False because it's repetitive
+  triPushkar('Tri Pushkar Yog', false), // False because it's repetitive
+  jwalamukhi('Jwalamukhi Yog', false);
 
   const SpecialYogaType(this.displayName, this.isAuspicious);
 
   final String displayName;
   final bool isAuspicious;
+}
+
+/// Classification for Aadal / Vidaal Yoga.
+enum AadalVidaalYogaType {
+  aadal('Aadal Yoga', false),
+  vidaal('Vidaal Yoga', false),
+  none('None', true);
+
+  const AadalVidaalYogaType(this.displayName, this.isAuspicious);
+  final String displayName;
+  final bool isAuspicious;
+}
+
+/// An Aadal or Vidaal Yoga window for a Panchang day.
+class AadalVidaalYogaPeriod {
+  const AadalVidaalYogaPeriod({
+    required this.type,
+    required this.startTime,
+    required this.endTime,
+  });
+
+  final AadalVidaalYogaType type;
+  final DateTime startTime;
+  final DateTime endTime;
+}
+
+/// Classification of Baana (Pancha-baana).
+enum BaanaType {
+  mrityu('Mrityu Baana', false),
+  agni('Agni Baana', false),
+  nripa('Nripa Baana', false),
+  chora('Chora Baana', false),
+  roga('Roga Baana', false),
+  shubha('Shubha (No Malefic Baana)', true);
+
+  const BaanaType(this.displayName, this.isAuspicious);
+  final String displayName;
+  final bool isAuspicious;
+}
+
+/// Result of a Baana evaluation.
+class BaanaInfo {
+  const BaanaInfo({
+    required this.type,
+    required this.remainder,
+    required this.sum,
+  });
+
+  final BaanaType type;
+  final int remainder;
+  final int sum;
+  bool get isAuspicious => type.isAuspicious;
+}
+
+/// 5-day monthly Panchaka (Moon in Dhanishta 3rd pada through Revati).
+class MonthlyPanchakaInfo {
+  const MonthlyPanchakaInfo({required this.isActive, this.type});
+
+  final bool isActive;
+  final PanchakaType? type;
+}
+
+/// A Panchaka Rahita Muhurta period in the daily sunrise-to-sunrise schedule.
+class PanchakaRahitaPeriod {
+  const PanchakaRahitaPeriod({
+    required this.type,
+    required this.startTime,
+    required this.endTime,
+    required this.lagnaRashiIndex,
+    required this.tithiNumber,
+    required this.nakshatraNumber,
+  });
+
+  final PanchakaType type;
+  final DateTime startTime;
+  final DateTime endTime;
+  final int lagnaRashiIndex;
+  final int tithiNumber;
+  final int nakshatraNumber;
+  bool get isAuspicious => type.isAuspicious;
 }
 
 /// Classical 5-fold Panchaka Rahita classification for a Muhurta.

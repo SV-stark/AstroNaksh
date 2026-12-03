@@ -1413,9 +1413,7 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: items.map((item) {
             final isSelected = _currentIndex == item.index;
-            final color = isSelected
-                ? accent
-                : AppStyles.mutedTextOf(context);
+            final color = isSelected ? accent : AppStyles.mutedTextOf(context);
             return Expanded(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,

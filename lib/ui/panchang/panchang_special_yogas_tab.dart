@@ -76,6 +76,8 @@ class PanchangSpecialYogasTab extends StatelessWidget {
       SpecialYogaType.raviPushya => '☀️ Sun + Pushya',
       SpecialYogaType.dwiPushkar => '🔁 Results Doubled',
       SpecialYogaType.triPushkar => '🔁 Results Tripled',
+      SpecialYogaType.raviYoga => '☀️ Ravi Yoga (Auspicious)',
+      SpecialYogaType.jwalamukhi => '⚠️ Jwalamukhi (Inauspicious)',
     };
 
     return Padding(

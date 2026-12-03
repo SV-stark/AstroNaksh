@@ -501,470 +501,489 @@ class _InputScreenState extends ConsumerState<InputScreen> {
                             accent: accent,
                           ),
                           const SizedBox(height: 18),
-                      if (ResponsiveHelper.useMobileLayout(context))
-                        Column(
-                          children: [
-                            InfoLabel(
-                              label: 'Date',
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: DatePicker(
-                                  selected: _selectedDate,
-                                  onChanged: (v) =>
-                                      setState(() => _selectedDate = v),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            InfoLabel(
-                              label: 'Time',
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: TimePicker(
-                                  selected: _selectedTime,
-                                  onChanged: (v) =>
-                                      setState(() => _selectedTime = v),
-                                ),
-                              ),
-                            ),
-                          ],
-                        )
-                      else
-                        Row(
-                          children: [
-                            Expanded(
-                              child: InfoLabel(
-                                label: 'Date',
-                                child: DatePicker(
-                                  selected: _selectedDate,
-                                  onChanged: (v) =>
-                                      setState(() => _selectedDate = v),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: InfoLabel(
-                                label: 'Time',
-                                child: TimePicker(
-                                  selected: _selectedTime,
-                                  onChanged: (v) =>
-                                      setState(() => _selectedTime = v),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                // Step 3: Location
-                CelestialCard(
-                  padding: cardPad,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildStepHeader(
-                        context,
-                        stepNumber: '03',
-                        icon: FluentIcons.location,
-                        title: 'Birth Place',
-                        accent: accent,
-                      ),
-                      const SizedBox(height: 18),
-                      // Toggle for manual coordinates
-                      Checkbox(
-                        checked: _useManualCoordinates,
-                        onChanged: (value) {
-                          setState(() {
-                            _useManualCoordinates = value ?? false;
-                            if (!_useManualCoordinates) {
-                              _latitudeController.clear();
-                              _longitudeController.clear();
-                            }
-                          });
-                        },
-                        content: const Flexible(
-                          child: Text('Enter coordinates manually'),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      if (_useManualCoordinates)
-                        ResponsiveHelper.useMobileLayout(context)
-                            ? Column(
-                                children: [
-                                  InfoLabel(
-                                    label: 'Latitude (-90 to 90)',
-                                    child: TextFormBox(
-                                      controller: _latitudeController,
-                                      placeholder: 'e.g., 28.6139',
-                                      prefix: const Padding(
-                                        padding: EdgeInsets.only(left: 8.0),
-                                        child: Icon(FluentIcons.globe),
-                                      ),
-                                      keyboardType:
-                                          const TextInputType.numberWithOptions(
-                                            decimal: true,
-                                            signed: true,
-                                          ),
-                                      validator: (value) {
-                                        if (!_useManualCoordinates) return null;
-                                        if (value == null || value.isEmpty) {
-                                          return 'Required';
-                                        }
-                                        final lat = double.tryParse(value);
-                                        if (lat == null) {
-                                          return 'Invalid number';
-                                        }
-                                        if (lat < -90 || lat > 90) {
-                                          return 'Must be -90 to 90';
-                                        }
-                                        return null;
-                                      },
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  InfoLabel(
-                                    label: 'Longitude (-180 to 180)',
-                                    child: TextFormBox(
-                                      controller: _longitudeController,
-                                      placeholder: 'e.g., 77.2090',
-                                      prefix: const Padding(
-                                        padding: EdgeInsets.only(left: 8.0),
-                                        child: Icon(FluentIcons.globe),
-                                      ),
-                                      keyboardType:
-                                          const TextInputType.numberWithOptions(
-                                            decimal: true,
-                                            signed: true,
-                                          ),
-                                      validator: (value) {
-                                        if (!_useManualCoordinates) return null;
-                                        if (value == null || value.isEmpty) {
-                                          return 'Required';
-                                        }
-                                        final long = double.tryParse(value);
-                                        if (long == null) {
-                                          return 'Invalid number';
-                                        }
-                                        if (long < -180 || long > 180) {
-                                          return 'Must be -180 to 180';
-                                        }
-                                        return null;
-                                      },
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  InfoLabel(
-                                    label: 'Timezone Override',
-                                    child: AutoSuggestBox<String>(
-                                      controller: _timezoneController,
-                                      items: _timezoneItems,
-                                      onChanged: (text, reason) {
-                                        _onTimezoneSearch(text);
-                                      },
-                                      onSelected: (item) {
-                                        setState(() {
-                                          _timezoneController.text =
-                                              item.value!;
-                                        });
-                                      },
-                                      placeholder: 'e.g., Europe/London',
-                                    ),
-                                  ),
-                                ],
-                              )
-                            : Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: InfoLabel(
-                                          label: 'Latitude (-90 to 90)',
-                                          child: TextFormBox(
-                                            controller: _latitudeController,
-                                            placeholder: 'e.g., 28.6139',
-                                            prefix: const Padding(
-                                              padding: EdgeInsets.only(
-                                                left: 8.0,
-                                              ),
-                                              child: Icon(FluentIcons.globe),
-                                            ),
-                                            keyboardType:
-                                                const TextInputType.numberWithOptions(
-                                                  decimal: true,
-                                                  signed: true,
-                                                ),
-                                            validator: (value) {
-                                              if (!_useManualCoordinates) {
-                                                return null;
-                                              }
-                                              if (value == null ||
-                                                  value.isEmpty) {
-                                                return 'Required';
-                                              }
-                                              final lat = double.tryParse(
-                                                value,
-                                              );
-                                              if (lat == null) {
-                                                return 'Invalid number';
-                                              }
-                                              if (lat < -90 || lat > 90) {
-                                                return 'Must be -90 to 90';
-                                              }
-                                              return null;
-                                            },
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 16),
-                                      Expanded(
-                                        child: InfoLabel(
-                                          label: 'Longitude (-180 to 180)',
-                                          child: TextFormBox(
-                                            controller: _longitudeController,
-                                            placeholder: 'e.g., 77.2090',
-                                            prefix: const Padding(
-                                              padding: EdgeInsets.only(
-                                                left: 8.0,
-                                              ),
-                                              child: Icon(FluentIcons.globe),
-                                            ),
-                                            keyboardType:
-                                                const TextInputType.numberWithOptions(
-                                                  decimal: true,
-                                                  signed: true,
-                                                ),
-                                            validator: (value) {
-                                              if (!_useManualCoordinates) {
-                                                return null;
-                                              }
-                                              if (value == null ||
-                                                  value.isEmpty) {
-                                                return 'Required';
-                                              }
-                                              final long = double.tryParse(
-                                                value,
-                                              );
-                                              if (long == null) {
-                                                return 'Invalid number';
-                                              }
-                                              if (long < -180 || long > 180) {
-                                                return 'Must be -180 to 180';
-                                              }
-                                              return null;
-                                            },
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 16),
-                                  InfoLabel(
-                                    label: 'Timezone Override',
-                                    child: AutoSuggestBox<String>(
-                                      controller: _timezoneController,
-                                      items: _timezoneItems,
-                                      onChanged: (text, reason) {
-                                        _onTimezoneSearch(text);
-                                      },
-                                      onSelected: (item) {
-                                        setState(() {
-                                          _timezoneController.text =
-                                              item.value!;
-                                        });
-                                      },
-                                      placeholder: 'e.g., Europe/London',
-                                    ),
-                                  ),
-                                ],
-                              )
-                      else
-                        ResponsiveHelper.useMobileLayout(context)
-                            ? Column(
-                                children: [
-                                  SizedBox(
-                                    height: 56,
-                                    child: AutoSuggestBox<City>(
-                                      controller: _citySearchController,
-                                      items: _cityItems,
-                                      onChanged: (text, reason) {
-                                        _onCitySearch(text);
-                                      },
-                                      onSelected: (item) {
-                                        setState(() {
-                                          _selectedCity = item.value;
-                                        });
-                                      },
-                                      placeholder: 'Search city...',
-                                      leadingIcon: const Padding(
-                                        padding: EdgeInsets.all(8.0),
-                                        child: Icon(FluentIcons.city_next),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  SizedBox(
-                                    height: 56,
-                                    width: double.infinity,
-                                    child: FilledButton(
-                                      onPressed: _isLoadingLocation
-                                          ? null
-                                          : _useCurrentLocation,
-                                      child: _isLoadingLocation
-                                          ? const SizedBox(
-                                              width: 20,
-                                              height: 20,
-                                              child: ProgressRing(
-                                                strokeWidth: 2,
-                                              ),
-                                            )
-                                          : const Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.center,
-                                                children: [
-                                                  Icon(FluentIcons.location),
-                                                  SizedBox(width: 8),
-                                                  Flexible(
-                                                    child: Text(
-                                                      'Use Current Location',
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                    ),
-                                                  ),
-                                                ],
-                                            ),
-                                    ),
-                                  ),
-                                ],
-                              )
-                            : Row(
-                                children: [
-                                  Expanded(
-                                    child: SizedBox(
-                                      height: 40,
-                                      child: AutoSuggestBox<City>(
-                                        controller: _citySearchController,
-                                        items: _cityItems,
-                                        onChanged: (text, reason) {
-                                          _onCitySearch(text);
-                                        },
-                                        onSelected: (item) {
-                                          setState(() {
-                                            _selectedCity = item.value;
-                                          });
-                                        },
-                                        placeholder: 'Search city...',
-                                        leadingIcon: const Padding(
-                                          padding: EdgeInsets.all(8.0),
-                                          child: Icon(FluentIcons.city_next),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  SizedBox(
-                                    height: 40,
-                                    width: 40,
-                                    child: FilledButton(
-                                      onPressed: _isLoadingLocation
-                                          ? null
-                                          : _useCurrentLocation,
-                                      child: _isLoadingLocation
-                                          ? const SizedBox(
-                                              width: 20,
-                                              height: 20,
-                                              child: ProgressRing(
-                                                strokeWidth: 2,
-                                              ),
-                                            )
-                                          : const Icon(FluentIcons.location),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                      if (!_useManualCoordinates && _selectedCity != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 16),
-                          child: CelestialCard(
-                            elevated: true,
-                            accentBorder: true,
-                            padding: const EdgeInsets.all(14),
-                            child: Row(
+                          if (ResponsiveHelper.useMobileLayout(context))
+                            Column(
                               children: [
-                                Icon(
-                                  FluentIcons.location_fill,
-                                  color: accent,
-                                  size: 18,
+                                InfoLabel(
+                                  label: 'Date',
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: DatePicker(
+                                      selected: _selectedDate,
+                                      onChanged: (v) =>
+                                          setState(() => _selectedDate = v),
+                                    ),
+                                  ),
                                 ),
-                                const SizedBox(width: 12),
+                                const SizedBox(height: 16),
+                                InfoLabel(
+                                  label: 'Time',
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: TimePicker(
+                                      selected: _selectedTime,
+                                      onChanged: (v) =>
+                                          setState(() => _selectedTime = v),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            )
+                          else
+                            Row(
+                              children: [
                                 Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        _selectedCity!.displayName,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        '${_selectedCity!.latitude.toStringAsFixed(4)}°N, ${_selectedCity!.longitude.toStringAsFixed(4)}°E',
-                                        style: AppStyles.tabularStyle(
-                                          context,
-                                          fontSize: 12,
-                                          color: AppStyles.mutedTextOf(context),
-                                        ),
-                                      ),
-                                    ],
+                                  child: InfoLabel(
+                                    label: 'Date',
+                                    child: DatePicker(
+                                      selected: _selectedDate,
+                                      onChanged: (v) =>
+                                          setState(() => _selectedDate = v),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: InfoLabel(
+                                    label: 'Time',
+                                    child: TimePicker(
+                                      selected: _selectedTime,
+                                      onChanged: (v) =>
+                                          setState(() => _selectedTime = v),
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 28),
-
-                // Action
-                SizedBox(
-                  height: ResponsiveHelper.useMobileLayout(context) ? 56 : 48,
-                  child: FilledButton(
-                    onPressed: _generateChart,
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(FluentIcons.favorite_star, size: 16),
-                        SizedBox(width: 8),
-                        Text(
-                          'Generate Chart',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
+
+                    const SizedBox(height: 16),
+
+                    // Step 3: Location
+                    CelestialCard(
+                      padding: cardPad,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildStepHeader(
+                            context,
+                            stepNumber: '03',
+                            icon: FluentIcons.location,
+                            title: 'Birth Place',
+                            accent: accent,
+                          ),
+                          const SizedBox(height: 18),
+                          // Toggle for manual coordinates
+                          Checkbox(
+                            checked: _useManualCoordinates,
+                            onChanged: (value) {
+                              setState(() {
+                                _useManualCoordinates = value ?? false;
+                                if (!_useManualCoordinates) {
+                                  _latitudeController.clear();
+                                  _longitudeController.clear();
+                                }
+                              });
+                            },
+                            content: const Flexible(
+                              child: Text('Enter coordinates manually'),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          if (_useManualCoordinates)
+                            ResponsiveHelper.useMobileLayout(context)
+                                ? Column(
+                                    children: [
+                                      InfoLabel(
+                                        label: 'Latitude (-90 to 90)',
+                                        child: TextFormBox(
+                                          controller: _latitudeController,
+                                          placeholder: 'e.g., 28.6139',
+                                          prefix: const Padding(
+                                            padding: EdgeInsets.only(left: 8.0),
+                                            child: Icon(FluentIcons.globe),
+                                          ),
+                                          keyboardType:
+                                              const TextInputType.numberWithOptions(
+                                                decimal: true,
+                                                signed: true,
+                                              ),
+                                          validator: (value) {
+                                            if (!_useManualCoordinates)
+                                              return null;
+                                            if (value == null ||
+                                                value.isEmpty) {
+                                              return 'Required';
+                                            }
+                                            final lat = double.tryParse(value);
+                                            if (lat == null) {
+                                              return 'Invalid number';
+                                            }
+                                            if (lat < -90 || lat > 90) {
+                                              return 'Must be -90 to 90';
+                                            }
+                                            return null;
+                                          },
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      InfoLabel(
+                                        label: 'Longitude (-180 to 180)',
+                                        child: TextFormBox(
+                                          controller: _longitudeController,
+                                          placeholder: 'e.g., 77.2090',
+                                          prefix: const Padding(
+                                            padding: EdgeInsets.only(left: 8.0),
+                                            child: Icon(FluentIcons.globe),
+                                          ),
+                                          keyboardType:
+                                              const TextInputType.numberWithOptions(
+                                                decimal: true,
+                                                signed: true,
+                                              ),
+                                          validator: (value) {
+                                            if (!_useManualCoordinates)
+                                              return null;
+                                            if (value == null ||
+                                                value.isEmpty) {
+                                              return 'Required';
+                                            }
+                                            final long = double.tryParse(value);
+                                            if (long == null) {
+                                              return 'Invalid number';
+                                            }
+                                            if (long < -180 || long > 180) {
+                                              return 'Must be -180 to 180';
+                                            }
+                                            return null;
+                                          },
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      InfoLabel(
+                                        label: 'Timezone Override',
+                                        child: AutoSuggestBox<String>(
+                                          controller: _timezoneController,
+                                          items: _timezoneItems,
+                                          onChanged: (text, reason) {
+                                            _onTimezoneSearch(text);
+                                          },
+                                          onSelected: (item) {
+                                            setState(() {
+                                              _timezoneController.text =
+                                                  item.value!;
+                                            });
+                                          },
+                                          placeholder: 'e.g., Europe/London',
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                : Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: InfoLabel(
+                                              label: 'Latitude (-90 to 90)',
+                                              child: TextFormBox(
+                                                controller: _latitudeController,
+                                                placeholder: 'e.g., 28.6139',
+                                                prefix: const Padding(
+                                                  padding: EdgeInsets.only(
+                                                    left: 8.0,
+                                                  ),
+                                                  child: Icon(
+                                                    FluentIcons.globe,
+                                                  ),
+                                                ),
+                                                keyboardType:
+                                                    const TextInputType.numberWithOptions(
+                                                      decimal: true,
+                                                      signed: true,
+                                                    ),
+                                                validator: (value) {
+                                                  if (!_useManualCoordinates) {
+                                                    return null;
+                                                  }
+                                                  if (value == null ||
+                                                      value.isEmpty) {
+                                                    return 'Required';
+                                                  }
+                                                  final lat = double.tryParse(
+                                                    value,
+                                                  );
+                                                  if (lat == null) {
+                                                    return 'Invalid number';
+                                                  }
+                                                  if (lat < -90 || lat > 90) {
+                                                    return 'Must be -90 to 90';
+                                                  }
+                                                  return null;
+                                                },
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 16),
+                                          Expanded(
+                                            child: InfoLabel(
+                                              label: 'Longitude (-180 to 180)',
+                                              child: TextFormBox(
+                                                controller:
+                                                    _longitudeController,
+                                                placeholder: 'e.g., 77.2090',
+                                                prefix: const Padding(
+                                                  padding: EdgeInsets.only(
+                                                    left: 8.0,
+                                                  ),
+                                                  child: Icon(
+                                                    FluentIcons.globe,
+                                                  ),
+                                                ),
+                                                keyboardType:
+                                                    const TextInputType.numberWithOptions(
+                                                      decimal: true,
+                                                      signed: true,
+                                                    ),
+                                                validator: (value) {
+                                                  if (!_useManualCoordinates) {
+                                                    return null;
+                                                  }
+                                                  if (value == null ||
+                                                      value.isEmpty) {
+                                                    return 'Required';
+                                                  }
+                                                  final long = double.tryParse(
+                                                    value,
+                                                  );
+                                                  if (long == null) {
+                                                    return 'Invalid number';
+                                                  }
+                                                  if (long < -180 ||
+                                                      long > 180) {
+                                                    return 'Must be -180 to 180';
+                                                  }
+                                                  return null;
+                                                },
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 16),
+                                      InfoLabel(
+                                        label: 'Timezone Override',
+                                        child: AutoSuggestBox<String>(
+                                          controller: _timezoneController,
+                                          items: _timezoneItems,
+                                          onChanged: (text, reason) {
+                                            _onTimezoneSearch(text);
+                                          },
+                                          onSelected: (item) {
+                                            setState(() {
+                                              _timezoneController.text =
+                                                  item.value!;
+                                            });
+                                          },
+                                          placeholder: 'e.g., Europe/London',
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                          else
+                            ResponsiveHelper.useMobileLayout(context)
+                                ? Column(
+                                    children: [
+                                      SizedBox(
+                                        height: 56,
+                                        child: AutoSuggestBox<City>(
+                                          controller: _citySearchController,
+                                          items: _cityItems,
+                                          onChanged: (text, reason) {
+                                            _onCitySearch(text);
+                                          },
+                                          onSelected: (item) {
+                                            setState(() {
+                                              _selectedCity = item.value;
+                                            });
+                                          },
+                                          placeholder: 'Search city...',
+                                          leadingIcon: const Padding(
+                                            padding: EdgeInsets.all(8.0),
+                                            child: Icon(FluentIcons.city_next),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      SizedBox(
+                                        height: 56,
+                                        width: double.infinity,
+                                        child: FilledButton(
+                                          onPressed: _isLoadingLocation
+                                              ? null
+                                              : _useCurrentLocation,
+                                          child: _isLoadingLocation
+                                              ? const SizedBox(
+                                                  width: 20,
+                                                  height: 20,
+                                                  child: ProgressRing(
+                                                    strokeWidth: 2,
+                                                  ),
+                                                )
+                                              : const Row(
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.center,
+                                                  children: [
+                                                    Icon(FluentIcons.location),
+                                                    SizedBox(width: 8),
+                                                    Flexible(
+                                                      child: Text(
+                                                        'Use Current Location',
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                : Row(
+                                    children: [
+                                      Expanded(
+                                        child: SizedBox(
+                                          height: 40,
+                                          child: AutoSuggestBox<City>(
+                                            controller: _citySearchController,
+                                            items: _cityItems,
+                                            onChanged: (text, reason) {
+                                              _onCitySearch(text);
+                                            },
+                                            onSelected: (item) {
+                                              setState(() {
+                                                _selectedCity = item.value;
+                                              });
+                                            },
+                                            placeholder: 'Search city...',
+                                            leadingIcon: const Padding(
+                                              padding: EdgeInsets.all(8.0),
+                                              child: Icon(
+                                                FluentIcons.city_next,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      SizedBox(
+                                        height: 40,
+                                        width: 40,
+                                        child: FilledButton(
+                                          onPressed: _isLoadingLocation
+                                              ? null
+                                              : _useCurrentLocation,
+                                          child: _isLoadingLocation
+                                              ? const SizedBox(
+                                                  width: 20,
+                                                  height: 20,
+                                                  child: ProgressRing(
+                                                    strokeWidth: 2,
+                                                  ),
+                                                )
+                                              : const Icon(
+                                                  FluentIcons.location,
+                                                ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                          if (!_useManualCoordinates && _selectedCity != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 16),
+                              child: CelestialCard(
+                                elevated: true,
+                                accentBorder: true,
+                                padding: const EdgeInsets.all(14),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      FluentIcons.location_fill,
+                                      color: accent,
+                                      size: 18,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            _selectedCity!.displayName,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            '${_selectedCity!.latitude.toStringAsFixed(4)}°N, ${_selectedCity!.longitude.toStringAsFixed(4)}°E',
+                                            style: AppStyles.tabularStyle(
+                                              context,
+                                              fontSize: 12,
+                                              color: AppStyles.mutedTextOf(
+                                                context,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 28),
+
+                    // Action
+                    SizedBox(
+                      height: ResponsiveHelper.useMobileLayout(context)
+                          ? 56
+                          : 48,
+                      child: FilledButton(
+                        onPressed: _generateChart,
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(FluentIcons.favorite_star, size: 16),
+                            SizedBox(width: 8),
+                            Text(
+                              'Generate Chart',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                  ],
                 ),
-                const SizedBox(height: 32),
-              ],
+              ),
             ),
           ),
         ),
-      ),
-      ),
       ),
     );
   }

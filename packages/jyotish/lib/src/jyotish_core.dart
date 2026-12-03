@@ -2158,6 +2158,7 @@ class Jyotish {
     List<(int nakshatraNumber, DateTime start, DateTime end)>? nakshatraPeriods,
     List<(int nakshatraNumber, DateTime start, DateTime end)>?
     sunNakshatraPeriods,
+    List<(int lagnaRashiIndex, DateTime start, DateTime end)>? lagnaPeriods,
   }) {
     _ensureInitialized();
 
@@ -2170,6 +2171,7 @@ class Jyotish {
         tithiPeriods: tithiPeriods,
         nakshatraPeriods: nakshatraPeriods,
         sunNakshatraPeriods: sunNakshatraPeriods,
+        lagnaPeriods: lagnaPeriods,
       );
     } catch (e) {
       if (e is JyotishException) rethrow;
@@ -4414,6 +4416,7 @@ class Jyotish {
     nakshatraPeriods,
     List<(int nakshatraNumber, DateTime start, DateTime end)>?
     sunNakshatraPeriods,
+    List<(int lagnaRashiIndex, DateTime start, DateTime end)>? lagnaPeriods,
   }) {
     _ensureInitialized();
     return _muhurtaService!.calculateSpecialYogas(
@@ -4422,6 +4425,7 @@ class Jyotish {
       tithiPeriods: tithiPeriods,
       nakshatraPeriods: nakshatraPeriods,
       sunNakshatraPeriods: sunNakshatraPeriods,
+      lagnaPeriods: lagnaPeriods,
     );
   }
 

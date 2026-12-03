@@ -25,6 +25,7 @@ class MuhurtaService {
     List<(int nakshatraNumber, DateTime start, DateTime end)>? nakshatraPeriods,
     List<(int nakshatraNumber, DateTime start, DateTime end)>?
     sunNakshatraPeriods,
+    List<(int lagnaRashiIndex, DateTime start, DateTime end)>? lagnaPeriods,
   }) {
     // Calculate Hora periods
     final horaPeriods = _calculateHoraPeriods(
@@ -58,6 +59,7 @@ class MuhurtaService {
           tithiPeriods: tithiPeriods,
           nakshatraPeriods: nakshatraPeriods,
           sunNakshatraPeriods: sunNakshatraPeriods,
+          lagnaPeriods: lagnaPeriods,
         ),
       );
     }
@@ -94,6 +96,7 @@ class MuhurtaService {
     nakshatraPeriods,
     List<(int nakshatraNumber, DateTime start, DateTime end)>?
     sunNakshatraPeriods,
+    List<(int lagnaRashiIndex, DateTime start, DateTime end)>? lagnaPeriods,
   }) {
     final yogas = <SpecialYoga>[];
     final weekday = _getVedicWeekday(date, sunrise);
@@ -249,6 +252,63 @@ class MuhurtaService {
             yogas.add(
               SpecialYoga(
                 type: SpecialYogaType.raviYoga,
+                startTime: start,
+                endTime: end,
+              ),
+            );
+          }
+        }
+      }
+
+      // Gajachchhaya Yoga (Pitru Paksha):
+      // 1) Sun in Hasta (13) + Krishna Trayodashi (28) + Moon in Magha (10)
+      // 2) Sun in Hasta (13) + Amavasya (30) + Moon in Hasta (13)
+      for (final sunNak in sunNakshatraPeriods) {
+        if (sunNak.$1 != 13) continue;
+        for (final tithi in tithiPeriods) {
+          final int? reqMoonNak = switch (tithi.$1) {
+            28 => 10,
+            30 => 13,
+            _ => null,
+          };
+          if (reqMoonNak == null) continue;
+          for (final moonNak in nakshatraPeriods) {
+            if (moonNak.$1 != reqMoonNak) continue;
+            var start = sunNak.$2.isAfter(tithi.$2) ? sunNak.$2 : tithi.$2;
+            if (moonNak.$2.isAfter(start)) start = moonNak.$2;
+            var end = sunNak.$3.isBefore(tithi.$3) ? sunNak.$3 : tithi.$3;
+            if (moonNak.$3.isBefore(end)) end = moonNak.$3;
+            if (start.isBefore(end)) {
+              yogas.add(
+                SpecialYoga(
+                  type: SpecialYogaType.gajachchhaya,
+                  startTime: start,
+                  endTime: end,
+                ),
+              );
+            }
+          }
+        }
+      }
+    }
+
+    // Maitreya Yoga: Tuesday (2) + (Ashwini(1) & Mesha Lagna(0)) OR (Anuradha(17) & Vrishchika Lagna(7))
+    if (weekday == 2 && lagnaPeriods != null) {
+      for (final moonNak in nakshatraPeriods) {
+        final int? reqLagna = switch (moonNak.$1) {
+          1 => 0,
+          17 => 7,
+          _ => null,
+        };
+        if (reqLagna == null) continue;
+        for (final lagna in lagnaPeriods) {
+          if (lagna.$1 != reqLagna) continue;
+          final start = moonNak.$2.isAfter(lagna.$2) ? moonNak.$2 : lagna.$2;
+          final end = moonNak.$3.isBefore(lagna.$3) ? moonNak.$3 : lagna.$3;
+          if (start.isBefore(end)) {
+            yogas.add(
+              SpecialYoga(
+                type: SpecialYogaType.maitreya,
                 startTime: start,
                 endTime: end,
               ),

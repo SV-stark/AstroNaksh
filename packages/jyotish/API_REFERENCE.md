@@ -4056,7 +4056,7 @@ All methods below are exposed directly on `Jyotish` as well as their underlying 
 | `calculateVijayaMuhurta` / `calculateGodhuliMuhurta` / `calculatePratahSandhya` / `calculateSayahnaSandhya` / `calculateNishitaMuhurta` | `Future<PanchangaTimePeriod>` | Daily auspicious & twilight Muhurta windows |
 | `getKaranaEndTime` / `getKaranaJunction` | `Future<DateTime>` | Exact Karana end/junction timestamp (1–60) |
 | `getDailyTithiTransitions` / `getDailyKaranaTransitions` / `getDailyNakshatraTransitions` / `getDailyNakshatraPadaTransitions` / `getDailyYogaTransitions` / `getDailySuryaNakshatraTransitions` | `Future<List<PanchangaTransition<T>>>` | Full sunrise-to-next-sunrise transition schedules |
-| `calculateSpecialYogas(..., sunNakshatraPeriods?)` | `List<SpecialYoga>` | Now also detects `SpecialYogaType.raviYoga` and `SpecialYogaType.jwalamukhi` |
+| `calculateSpecialYogas(..., sunNakshatraPeriods?, lagnaPeriods?)` | `List<SpecialYoga>` | Detects Sarvartha Siddhi, Amrit Siddhi, Guru/Ravi Pushya, Dwi/Tri Pushkar, `raviYoga`, `jwalamukhi`, `maitreya`, and `gajachchhaya` |
 | `calculateAadalVidaalYogas({required sunNakshatra28Periods, required moonNakshatra28Periods})` | `List<AadalVidaalYogaPeriod>` | Aadal & Vidaal Yoga windows (`AadalVidaalYogaType`) |
 | `calculateBaana({required tithiNumber, required weekday, required nakshatraNumber, required lagnaRashiIndex})` | `BaanaInfo` | Pancha-baana evaluation (`BaanaType`: `mrityu`, `agni`, `nripa`, `chora`, `roga`, `shubha`) |
 | `calculateMonthlyPanchaka({required moonLongitude, required weekday})` | `MonthlyPanchakaInfo` | 5-day Moon-in-Aquarius/Pisces Panchaka check |

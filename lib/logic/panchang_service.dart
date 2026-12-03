@@ -574,38 +574,45 @@ class PanchangService {
 
     if (sr == null || ss == null) return [];
 
-    // Calculate Panchanga for tithi and nakshatra info
-    final panchanga = await _jyotish.calculatePanchanga(
-      dateTime: date,
+    final tithiTransitions = await _jyotish.getDailyTithiTransitions(
+      date: date,
       location: geoLoc,
     );
-
-    // Get precise tithi end time
-    final tithiEnd = await _panchangaService!.getTithiEndTime(
-      dateTime: date,
+    final nakTransitions = await _jyotish.getDailyNakshatraTransitions(
+      date: date,
       location: geoLoc,
     );
+    final sunNakTransitions = await _jyotish.getDailySuryaNakshatraTransitions(
+      date: date,
+      location: geoLoc,
+    );
+    final udayaLagnas = await _jyotish.calculateUdayaLagnas(
+      date: date,
+      location: geoLoc,
+      sunrise: sr,
+    );
 
-    // Build tithi period record
-    final tithiPeriods = [(panchanga.tithi.number, date, tithiEnd)];
+    final tithiPeriods = tithiTransitions
+        .map((t) => (t.value.number, t.start, t.end))
+        .toList();
+    final nakshatraPeriods = nakTransitions
+        .map((n) => (n.value.number, n.start, n.end))
+        .toList();
+    final sunNakshatraPeriods = sunNakTransitions
+        .map((s) => (s.value.number, s.start, s.end))
+        .toList();
+    final lagnaPeriods = udayaLagnas
+        .map((l) => (l.rashiIndex, l.startTime, l.endTime))
+        .toList();
 
-    // Build nakshatra period record; estimate end as next sunrise (24 h)
-    final nakshatraEnd = sr.add(const Duration(hours: 24));
-    final nakshatraPeriods = [(panchanga.nakshatra.number, date, nakshatraEnd)];
-
-    // Call MuhurtaService directly — jyotish_core wrapper doesn't expose
-    // tithiPeriods/nakshatraPeriods, so we bypass it here.
-    final muhurtaService = MuhurtaService();
-    final muhurta = muhurtaService.calculateMuhurta(
+    return _jyotish.calculateSpecialYogas(
       date: date,
       sunrise: sr,
-      sunset: ss,
-      location: geoLoc,
       tithiPeriods: tithiPeriods,
       nakshatraPeriods: nakshatraPeriods,
+      sunNakshatraPeriods: sunNakshatraPeriods,
+      lagnaPeriods: lagnaPeriods,
     );
-
-    return muhurta.specialYogas;
   }
 
   /// Calculates 24-hour Pancha Pakshi schedule for [dateTime] and [birthBird].

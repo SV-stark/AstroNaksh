@@ -5,6 +5,9 @@ All notable changes to AstroNaksh are documented in this file.
 ## [Unreleased] - 2026-12-04
 
 ### Added
+- **Synced `packages/jyotish` (`2f103c5`) & Wired Maitreya / Gajachchhaya Yogas**:
+  - Synced updated `jyotish` files (`jyotish_core.dart`, `muhurta.dart`, `muhurta_service.dart`, `API_REFERENCE.md`, `CHANGELOG.md`) with `SpecialYogaType.maitreya`, `SpecialYogaType.gajachchhaya`, and `lagnaPeriods` support on `calculateSpecialYogas` / `calculateMuhurta`.
+  - Updated `PanchangService.getSpecialYogas` to pass full daily `tithiTransitions`, `nakTransitions`, `sunNakTransitions`, and `udayaLagnas` (`calculateUdayaLagnas`) into `_jyotish.calculateSpecialYogas(...)`, and added UI labels for Maitreya Yoga and Gajachchhaya Yoga in `PanchangSpecialYogasTab`.
 - **Synced `packages/jyotish` (`469c058`) & Wired New Panchang/Muhurta APIs**:
   - Synced updated `jyotish` files (`jyotish_core.dart`, `muhurta.dart`, `muhurta_service.dart`, `ritual_service.dart`, `masa_service.dart`, `panchanga_service.dart`, `panchang_strength_service.dart`, `API_REFERENCE.md`, `CHANGELOG.md`).
   - Extended `DrikPanchangExtras` and `PanchangService.getDrikPanchangExtras` with `samvatsaraTransition` (`getSamvatsaraTransition`), `homahutiDeity` (`getHomahutiDeity`), `suryaBaana` (`calculateSuryaBaana`), `goodTarabalamNakshatras` (`getGoodTarabalamNakshatras`), `suryaPadaTransitions` (`getDailySuryaPadaTransitions`), and `panchakaRahitaSchedule` (`getDailyPanchakaRahitaSchedule`).

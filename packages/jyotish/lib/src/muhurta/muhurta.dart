@@ -694,6 +694,8 @@ enum SpecialYogaType {
   guruPushya('Guru Pushya Yog', true),
   raviPushya('Ravi Pushya Yog', true),
   raviYoga('Ravi Yog', true),
+  maitreya('Maitreya Yog', true),
+  gajachchhaya('Gajachchhaya Yog', true),
   dwiPushkar(
     'Dwi Pushkar Yog',
     false,

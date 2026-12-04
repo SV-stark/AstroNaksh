@@ -3,7 +3,7 @@ import 'package:astronaksh/data/models.dart';
 import 'package:astronaksh/logic/kp_prashna_service.dart';
 import 'package:astronaksh/logic/remedies_service.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jyotish/jyotish.dart';
+import 'package:jyotish/jyotish.dart' hide RemediesService;
 
 import 'utils/test_chart_builder.dart';
 

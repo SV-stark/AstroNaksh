@@ -328,3 +328,24 @@ class SaturnTransitConstants {
   static const double panchakEndLongitude = 360.0; // End of Revati
   static const List<int> panchakNakshatras = [22, 23, 24, 25, 26, 27];
 }
+
+/// An entry in the lifetime (100-year) Sade Sati & Dhaiya (Panoti) table.
+class LifetimeSaturnTransitEntry {
+  const LifetimeSaturnTransitEntry({
+    required this.isSadeSati,
+    required this.saturnSignIndex,
+    required this.saturnSignName,
+    required this.houseFromMoon,
+    required this.phaseName,
+    required this.startDate,
+    required this.endDate,
+  });
+
+  final bool isSadeSati;
+  final int saturnSignIndex;
+  final String saturnSignName;
+  final int houseFromMoon;
+  final String phaseName; // 'Rising', 'Peak', 'Setting', or 'Chhoti Panoti'
+  final DateTime startDate;
+  final DateTime endDate;
+}

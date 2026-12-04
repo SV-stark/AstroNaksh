@@ -85,6 +85,10 @@ class _VarshaphalScreenState extends ConsumerState<VarshaphalScreen> {
               _buildMuddaDashaSection(chart),
               const SizedBox(height: 16),
               _buildNativePeriodsCard(nativeChart),
+              if (nativeChart.panchadhikari != null) ...[
+                const SizedBox(height: 16),
+                _buildPanchadhikariCard(nativeChart.panchadhikari!),
+              ],
               const SizedBox(height: 16),
               _buildSahamsCard(chart),
             ],
@@ -606,6 +610,11 @@ class _VarshaphalScreenState extends ConsumerState<VarshaphalScreen> {
                     nativeChart.allDinaPeriods.take(30).toList(),
                   ),
                 ),
+                if (nativeChart.muddaYoginiDasha.isNotEmpty)
+                  Tab(
+                    text: const Text('Mudda Yogini'),
+                    body: _buildMuddaYoginiList(nativeChart.muddaYoginiDasha),
+                  ),
               ],
             ),
           ],
@@ -631,6 +640,64 @@ class _VarshaphalScreenState extends ConsumerState<VarshaphalScreen> {
             ),
           ),
           title: Text(period.lord.displayName),
+          subtitle: Text(
+            '${AppFormatters.formatDate(period.startDate)} - ${AppFormatters.formatDate(period.endDate)}',
+            style: const TextStyle(fontSize: 12),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildPanchadhikariCard(Panchadhikari p) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Panchadhikari (5 Annual Office-Bearers)',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 16,
+              runSpacing: 8,
+              children: [
+                Text('Muntha Lord: ${p.munthaLord.displayName}'),
+                Text('Janma Lagna Lord: ${p.janmaLagnaLord.displayName}'),
+                Text('Varsha Lagna Lord: ${p.varshaLagnaLord.displayName}'),
+                Text('Trirashi Lord: ${p.trirashiLord.displayName}'),
+                Text('Dina/Ratri Lord: ${p.dinaRatriLord.displayName}'),
+                Text(
+                  'Muntha: ${p.munthaSign.name} (H${p.munthaHouseInVarsha} Varsha / H${p.munthaHouseInNatal} Natal)',
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMuddaYoginiList(List<MuddaYoginiPeriod> periods) {
+    return ListView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: periods.length,
+      itemBuilder: (context, index) {
+        final period = periods[index];
+        return ListTile(
+          leading: Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(
+              color: _getPlanetColor(period.lord.name),
+              shape: BoxShape.circle,
+            ),
+          ),
+          title: Text('${period.yoginiName} (${period.lord.displayName})'),
           subtitle: Text(
             '${AppFormatters.formatDate(period.startDate)} - ${AppFormatters.formatDate(period.endDate)}',
             style: const TextStyle(fontSize: 12),

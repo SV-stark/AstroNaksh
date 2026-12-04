@@ -72,3 +72,24 @@ class CharaKarakaResult {
   Planet? get apoklima =>
       karakas.length > 7 ? karakas[7] : null; // 8th karaka if applicable
 }
+
+/// Ishta Devata determination from the 12th house from Karakamsha (Jaimini).
+class IshtaDevataResult {
+  const IshtaDevataResult({
+    required this.atmakaraka,
+    required this.karakamshaSign,
+    required this.twelfthSign,
+    required this.twelfthLord,
+    required this.planetsInTwelfth,
+    required this.presidingPlanet,
+    required this.deities,
+  });
+
+  final Planet atmakaraka;
+  final Rashi karakamshaSign;
+  final Rashi twelfthSign;
+  final Planet twelfthLord;
+  final List<Planet> planetsInTwelfth;
+  final Planet presidingPlanet;
+  final List<String> deities;
+}

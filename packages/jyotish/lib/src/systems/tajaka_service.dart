@@ -108,6 +108,40 @@ class TajakaService {
     // Karma (Action)
     sahams['Karma'] = calc(marsLon, mercLon, ascLon, true);
 
+    // Additional Sahams from Brihat Horoscope / Tajika Neelakanthi
+    final cusp2 = annualChart.houses.cusps.length > 1
+        ? annualChart.houses.cusps[1]
+        : (ascLon + 30) % 360;
+    final cusp9 = annualChart.houses.cusps.length > 8
+        ? annualChart.houses.cusps[8]
+        : (ascLon + 240) % 360;
+    final cusp11 = annualChart.houses.cusps.length > 10
+        ? annualChart.houses.cusps[10]
+        : (ascLon + 300) % 360;
+    final lord2Lon =
+        annualChart.planets[Rashi.fromLongitude(cusp2).lord]?.longitude ??
+        ascLon;
+    final lord9Lon =
+        annualChart.planets[Rashi.fromLongitude(cusp9).lord]?.longitude ??
+        ascLon;
+    final lord11Lon =
+        annualChart.planets[Rashi.fromLongitude(cusp11).lord]?.longitude ??
+        ascLon;
+
+    sahams['Mitra'] = calc(jupLon, mercLon, ascLon, true);
+    sahams['Jeevana'] = calc(satLon, jupLon, ascLon, true);
+    sahams['Karna'] = calc(marsLon, mercLon, ascLon, false);
+    sahams['Pardesha'] = calc(cusp9, lord9Lon, ascLon, true);
+    sahams['Dhana'] = calc(cusp2, lord2Lon, ascLon, true);
+    sahams['Vyabhichara'] = calc(venLon, sunLon, ascLon, true);
+    sahams['Vikalpa'] = calc(moonLon, marsLon, ascLon, true);
+    sahams['Vanijya'] = calc(mercLon, moonLon, ascLon, true);
+    sahams['Prema'] = calc(venLon, moonLon, ascLon, true);
+    sahams['Vyapara'] = calc(marsLon, mercLon, ascLon, true);
+    sahams['Shatru'] = calc(marsLon, satLon, ascLon, false);
+    sahams['Karavas'] = calc(sahams['Punya']!, satLon, ascLon, true);
+    sahams['VittiyaLabha'] = calc(cusp11, lord11Lon, ascLon, true);
+
     return sahams;
   }
 

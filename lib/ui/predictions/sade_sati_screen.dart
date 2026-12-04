@@ -23,6 +23,7 @@ class _SadeSatiScreenState extends State<SadeSatiScreen> {
   DateTime _selectedDate = DateTime.now();
   bool _isLoading = false;
   SpecialTransits? _result;
+  List<LifetimeSaturnTransitEntry> _lifetimeReport = const [];
   String? _error;
 
   @override
@@ -39,18 +40,26 @@ class _SadeSatiScreenState extends State<SadeSatiScreen> {
 
     try {
       final birth = widget.chartData.birthData;
+      final location = GeographicLocation(
+        latitude: birth.location.latitude,
+        longitude: birth.location.longitude,
+      );
       final res = await EphemerisManager.jyotish.specialTransit
           .calculateSpecialTransits(
             natalChart: widget.chartData.baseChart,
             checkDate: _selectedDate,
-            location: GeographicLocation(
-              latitude: birth.location.latitude,
-              longitude: birth.location.longitude,
-            ),
+            location: location,
           );
+      final lifetime = _lifetimeReport.isNotEmpty
+          ? _lifetimeReport
+          : await EphemerisManager.jyotish.getLifetimeSadeSatiReport(
+              natalChart: widget.chartData.baseChart,
+              location: location,
+            );
       if (!mounted) return;
       setState(() {
         _result = res;
+        _lifetimeReport = lifetime;
         _isLoading = false;
       });
     } catch (e) {
@@ -166,6 +175,55 @@ class _SadeSatiScreenState extends State<SadeSatiScreen> {
                         Text(
                           info.description,
                           style: FluentTheme.of(context).typography.caption,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+            if (_lifetimeReport.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              const CelestialSectionHeader(
+                title: '100-Year Sade Sati & Chhoti Panoti Schedule',
+                subtitle: 'Full lifetime Saturn transit periods from birth',
+              ),
+              const SizedBox(height: 10),
+              for (final entry in _lifetimeReport)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: CelestialCard(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        CelestialBadge(
+                          label: entry.isSadeSati
+                              ? 'Sade Sati • ${entry.phaseName}'
+                              : entry.phaseName,
+                          color: entry.isSadeSati
+                              ? AppStyles.maleficColor
+                              : AppStyles.warningColor,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Saturn in ${entry.saturnSignName} (${entry.houseFromMoon}th from Moon)',
+                                style: FluentTheme.of(
+                                  context,
+                                ).typography.bodyStrong,
+                              ),
+                              Text(
+                                '${ChartHelpers.formatDate(entry.startDate)} – ${ChartHelpers.formatDate(entry.endDate)}',
+                                style: AppStyles.tabularStyle(
+                                  context,
+                                  fontSize: 12,
+                                  color: AppStyles.mutedTextOf(context),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),

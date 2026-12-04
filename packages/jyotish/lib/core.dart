@@ -14,5 +14,6 @@ export 'package:jyotish/src/models/graha_yuddha.dart';
 export 'package:jyotish/src/models/prastara_result.dart';
 export 'package:jyotish/src/models/special_lagnas.dart';
 export 'package:jyotish/src/models/upagrahas.dart';
+export 'package:jyotish/src/models/avakahada.dart';
 export 'package:jyotish/src/models/varga_configuration.dart';
 export 'package:jyotish/src/models/vedic_chart.dart';

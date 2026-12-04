@@ -668,4 +668,120 @@ class AspectService {
         .map((e) => e.key)
         .toList();
   }
+
+  /// Calculates all Western planet-to-planet aspects (including minor aspects:
+  /// Semi-Square 45°, Nonile 40°, Quintile 72°, Sesquiquadrate 135°, Quincunx 150°).
+  List<WesternAspectInfo> calculateWesternAspects(
+    VedicChart chart, {
+    bool includeMinorAspects = true,
+    bool includeNodesAndOuter = true,
+  }) {
+    final results = <WesternAspectInfo>[];
+    final types = includeMinorAspects
+        ? WesternAspectType.values
+        : const [
+            WesternAspectType.conjunction,
+            WesternAspectType.opposition,
+            WesternAspectType.trine,
+            WesternAspectType.square,
+            WesternAspectType.sextile,
+          ];
+
+    final entries = <MapEntry<Planet, PlanetPosition>>[];
+    for (final e in chart.planets.entries) {
+      if (!includeNodesAndOuter && !Planet.traditionalPlanets.contains(e.key)) {
+        continue;
+      }
+      entries.add(MapEntry(e.key, e.value.position));
+    }
+    if (includeNodesAndOuter) {
+      entries.add(MapEntry(chart.rahu.position.planet, chart.rahu.position));
+      entries.add(MapEntry(chart.ketu.position.planet, chart.ketu.position));
+    }
+
+    for (int i = 0; i < entries.length; i++) {
+      for (int j = i + 1; j < entries.length; j++) {
+        final p1 = entries[i].key;
+        final pos1 = entries[i].value;
+        final p2 = entries[j].key;
+        final pos2 = entries[j].value;
+        var sep = (pos2.longitude - pos1.longitude).abs() % 360.0;
+        if (sep > 180.0) sep = 360.0 - sep;
+
+        for (final t in types) {
+          final orb = (sep - t.angle).abs();
+          if (orb <= t.defaultOrb) {
+            final futureLon1 =
+                (pos1.longitude + pos1.longitudeSpeed * 0.01) % 360.0;
+            final futureLon2 =
+                (pos2.longitude + pos2.longitudeSpeed * 0.01) % 360.0;
+            var futureSep = (futureLon2 - futureLon1).abs() % 360.0;
+            if (futureSep > 180.0) futureSep = 360.0 - futureSep;
+            final futureOrb = (futureSep - t.angle).abs();
+
+            results.add(
+              WesternAspectInfo(
+                aspectingPlanet: p1,
+                aspectedPlanet: p2,
+                type: t,
+                orb: orb,
+                weight: t.weight,
+                isApplying: futureOrb < orb,
+              ),
+            );
+          }
+        }
+      }
+    }
+    return results;
+  }
+
+  /// Calculates Western aspects from chart planets onto 12 cusp longitudes
+  /// (e.g. Bhava Madhya or KP Bhava Sandhi cusps).
+  List<WesternCuspAspect> calculateCuspAspects({
+    required VedicChart chart,
+    required List<double> cusps,
+    bool includeMinorAspects = true,
+  }) {
+    final results = <WesternCuspAspect>[];
+    final types = includeMinorAspects
+        ? WesternAspectType.values
+        : const [
+            WesternAspectType.conjunction,
+            WesternAspectType.opposition,
+            WesternAspectType.trine,
+            WesternAspectType.square,
+            WesternAspectType.sextile,
+          ];
+
+    final entries = <MapEntry<Planet, PlanetPosition>>[
+      for (final e in chart.planets.entries) MapEntry(e.key, e.value.position),
+      MapEntry(chart.rahu.position.planet, chart.rahu.position),
+      MapEntry(chart.ketu.position.planet, chart.ketu.position),
+    ];
+
+    for (final entry in entries) {
+      for (int h = 0; h < cusps.length && h < 12; h++) {
+        final cuspLon = cusps[h];
+        var sep = (cuspLon - entry.value.longitude).abs() % 360.0;
+        if (sep > 180.0) sep = 360.0 - sep;
+        for (final t in types) {
+          final orb = (sep - t.angle).abs();
+          if (orb <= t.defaultOrb) {
+            results.add(
+              WesternCuspAspect(
+                planet: entry.key,
+                houseNumber: h + 1,
+                cuspLongitude: cuspLon,
+                type: t,
+                orb: orb,
+                weight: t.weight,
+              ),
+            );
+          }
+        }
+      }
+    }
+    return results;
+  }
 }

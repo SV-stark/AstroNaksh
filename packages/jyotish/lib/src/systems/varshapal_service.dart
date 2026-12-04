@@ -7,6 +7,7 @@ import 'package:jyotish/src/analysis/vedic_chart_service.dart';
 import 'package:jyotish/src/models/vedic_chart.dart';
 import 'package:jyotish/src/models/rashi.dart';
 import 'package:jyotish/src/strength/relationship.dart';
+import 'package:jyotish/src/systems/dasha.dart';
 import 'package:jyotish/src/astronomy/astrology_time_service.dart';
 
 /// Service for calculating Varshapal (Annual Chart) and its periods.
@@ -176,6 +177,12 @@ class VarshapalService {
     }
 
     // 5. Determine Year Lord (Varshesh / varshaLord) using Panchadhikari rules
+    final panchadhikari = calculatePanchadhikari(
+      natalChart: natalChart,
+      annualChart: chart,
+      varshaDateTime: varshaDateTime,
+      birthDateTime: birthDateTime,
+    );
     final varshaLord = determineVarshesh(
       natalChart: natalChart,
       annualChart: chart,
@@ -184,8 +191,15 @@ class VarshapalService {
       birthDateTime: birthDateTime,
     );
 
-    // 6. Calculate Mudda Dasha
+    // 6. Calculate Mudda Vimshottari & Mudda Yogini Dasha
     final muddaDashaList = await calculateMuddaDasha(
+      birthDateTime: birthDateTime,
+      varshaDateTime: varshaDateTime,
+      annualChart: chart,
+      location: location,
+      flags: activeFlags,
+    );
+    final muddaYoginiList = await calculateMuddaYoginiDasha(
       birthDateTime: birthDateTime,
       varshaDateTime: varshaDateTime,
       annualChart: chart,
@@ -237,6 +251,8 @@ class VarshapalService {
       currentHoraPeriod: currentHoraPeriod,
       panchavargiyaBala: panchavargiyaBala,
       muddaDasha: muddaDashaList,
+      panchadhikari: panchadhikari,
+      muddaYoginiDasha: muddaYoginiList,
     );
   }
 
@@ -520,6 +536,37 @@ class VarshapalService {
     );
   }
 
+  /// Computes the 5 Panchadhikari office-bearers and Muntha details.
+  Panchadhikari calculatePanchadhikari({
+    required VedicChart natalChart,
+    required VedicChart annualChart,
+    required DateTime varshaDateTime,
+    required DateTime birthDateTime,
+  }) {
+    final janmaSign = Rashi.fromLongitude(natalChart.ascendant);
+    final varshaSign = Rashi.fromLongitude(annualChart.ascendant);
+    final age = varshaDateTime.year - birthDateTime.year;
+    final munthaSignIndex = ((janmaSign.number + age) % 12 + 12) % 12;
+    final munthaSign = Rashi.values[munthaSignIndex];
+    final natalSunHouse = natalChart.getPlanet(Planet.sun)?.house ?? 1;
+    final isDay = natalSunHouse >= 7 && natalSunHouse <= 12;
+    final munthaHouseInVarsha =
+        ((munthaSignIndex - varshaSign.number) % 12 + 12) % 12 + 1;
+    final munthaHouseInNatal =
+        ((munthaSignIndex - janmaSign.number) % 12 + 12) % 12 + 1;
+
+    return Panchadhikari(
+      munthaLord: munthaSign.lord,
+      janmaLagnaLord: janmaSign.lord,
+      varshaLagnaLord: varshaSign.lord,
+      trirashiLord: getTrirashiLord(varshaSign, isDay),
+      dinaRatriLord: isDay ? Planet.sun : Planet.moon,
+      munthaSign: munthaSign,
+      munthaHouseInVarsha: munthaHouseInVarsha,
+      munthaHouseInNatal: munthaHouseInNatal,
+    );
+  }
+
   /// Determines the Year Lord (Varshesh) using strict aspect checks from the five candidate planets.
   Planet determineVarshesh({
     required VedicChart natalChart,
@@ -759,6 +806,48 @@ class VarshapalService {
     }
 
     return muddaDashaList;
+  }
+
+  /// Calculates Mudda Yogini Dasha (36-year Yogini cycle scaled to 1 solar year).
+  Future<List<MuddaYoginiPeriod>> calculateMuddaYoginiDasha({
+    required DateTime birthDateTime,
+    required DateTime varshaDateTime,
+    required VedicChart annualChart,
+    required GeographicLocation location,
+    required CalculationFlags flags,
+  }) async {
+    final moonLon = annualChart.getPlanet(Planet.moon)?.longitude ?? 0.0;
+    const nakWidth = 360.0 / 27.0;
+    final nakIdx = (moonLon / nakWidth).floor() % 27;
+    final startYoginiIdx = (nakIdx + 3) % 8;
+
+    final nextVarsha = await calculateSolarReturn(
+      birthDateTime: birthDateTime,
+      targetYear: varshaDateTime.year + 1,
+      location: location,
+      flags: flags,
+    );
+    final yearMs = nextVarsha.difference(varshaDateTime).inMilliseconds;
+    final periods = <MuddaYoginiPeriod>[];
+    var cursor = varshaDateTime;
+
+    for (int i = 0; i < 8; i++) {
+      final y = Yogini.values[(startYoginiIdx + i) % 8];
+      final durMs = ((y.years / 36.0) * yearMs).round();
+      final end = (i == 7)
+          ? nextVarsha
+          : cursor.add(Duration(milliseconds: durMs));
+      periods.add(
+        MuddaYoginiPeriod(
+          yoginiName: y.name,
+          lord: y.planet,
+          startDate: cursor,
+          endDate: end,
+        ),
+      );
+      cursor = end;
+    }
+    return periods;
   }
 
   Planet _getHaddaLord(Rashi sign, double degree) {

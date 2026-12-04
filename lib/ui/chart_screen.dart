@@ -18,11 +18,13 @@ import '../../core/settings_state.dart';
 import '../../data/models.dart';
 import '../../logic/kp_chart_service.dart';
 import 'analysis/ayurvedic_recommendations_screen.dart';
+import 'analysis/brihat_insights_screen.dart';
 import 'analysis/career_analysis_screen.dart';
 import 'analysis/gochara_vedha_screen.dart';
 import 'analysis/graha_avastha_screen.dart';
 import 'analysis/graha_yuddha_screen.dart';
 import 'analysis/jaimini_screen.dart';
+import 'analysis/lal_kitab_tab.dart';
 import 'analysis/nadi_screen.dart';
 import 'analysis/planetary_maitri_screen.dart';
 import 'analysis/progeny_screen.dart';
@@ -751,6 +753,11 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
               (data) => AyurvedicRecommendationsScreen(chartData: data),
             ),
           ),
+          PaneItem(
+            icon: const Icon(FluentIcons.book_answers),
+            title: const Text('Lal Kitab'),
+            body: _buildBody((data) => LalKitabTab(data: data)),
+          ),
           PaneItemHeader(header: const Text('Pro Lab')),
           PaneItem(
             icon: const Icon(FluentIcons.analytics_view),
@@ -898,6 +905,11 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
         'Remedies & Gemstones',
         FluentIcons.diamond,
       ),
+      _AnalysisDestination(
+        'brihat-insights',
+        'Brihat Insights & Numerology',
+        FluentIcons.compass_n_w,
+      ),
     ]),
     _AnalysisGroup('Reports', FluentIcons.pdf, [
       _AnalysisDestination('pdf-report', 'PDF Report', FluentIcons.pdf),
@@ -1033,6 +1045,8 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
         return PDFReportScreen(chartData: chartData);
       case 'remedies':
         return RemediesScreen(chart: chartData.baseChart);
+      case 'brihat-insights':
+        return BrihatInsightsScreen(chartData: chartData);
       default:
         return null;
     }
@@ -1360,6 +1374,7 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
       'gochara-vedha': 'Transit obstruction check',
       'graha-yuddha': 'Planetary war & victor',
       'remedies': 'Ratna, mantra & charity',
+      'brihat-insights': 'Avakahada, Ghaat, Ank Jyotish & Aspects',
       'pdf-report': 'Export branded Kundli PDF',
     };
     final groupTones = {
@@ -1396,7 +1411,7 @@ class _ChartScreenState extends ConsumerState<ChartScreen> {
       (index: 1, label: 'Vargas', icon: FluentIcons.grid_view_large),
       (index: 3, label: 'Dasha', icon: FluentIcons.timer),
       (index: 4, label: 'Insights', icon: FluentIcons.heart),
-      (index: 7, label: 'Pro Lab', icon: FluentIcons.analytics_view),
+      (index: 8, label: 'Pro Lab', icon: FluentIcons.analytics_view),
     ];
 
     return Container(

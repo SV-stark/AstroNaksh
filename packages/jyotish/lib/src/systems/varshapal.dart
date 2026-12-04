@@ -1,4 +1,5 @@
 import 'package:jyotish/src/models/planet.dart';
+import 'package:jyotish/src/models/rashi.dart';
 import 'package:jyotish/src/models/vedic_chart.dart';
 
 /// Varshapal (Annual Chart) period types.
@@ -92,6 +93,8 @@ class Varshapal {
     required this.currentHoraPeriod,
     this.panchavargiyaBala = const {},
     this.muddaDasha = const [],
+    this.panchadhikari,
+    this.muddaYoginiDasha = const [],
   });
 
   /// The annual chart for this Varshapal year
@@ -141,6 +144,12 @@ class Varshapal {
 
   /// Mudda Dasha (scaled annual Vimshottari dasha) periods
   final List<VarshapalPeriod> muddaDasha;
+
+  /// The 5 Panchadhikari office-bearers of the Varshaphal chart
+  final Panchadhikari? panchadhikari;
+
+  /// Mudda Yogini Dasha (scaled 36-year Yogini cycle across the Varsha year)
+  final List<MuddaYoginiPeriod> muddaYoginiDasha;
 
   /// Alias for [currentMaasaPeriod?.lord] for legacy tests.
   Planet? get maasLord => currentMaasaPeriod?.lord;
@@ -270,4 +279,44 @@ class VarshapalCurrentPeriods {
 
   /// Current Hora period
   final VarshapalPeriod? hora;
+}
+
+/// The five office-bearers (Panchadhikari) in Tajika Varshaphal.
+class Panchadhikari {
+  const Panchadhikari({
+    required this.munthaLord,
+    required this.janmaLagnaLord,
+    required this.varshaLagnaLord,
+    required this.trirashiLord,
+    required this.dinaRatriLord,
+    required this.munthaSign,
+    required this.munthaHouseInVarsha,
+    required this.munthaHouseInNatal,
+  });
+
+  final Planet munthaLord;
+  final Planet janmaLagnaLord;
+  final Planet varshaLagnaLord;
+  final Planet trirashiLord;
+  final Planet dinaRatriLord;
+  final Rashi munthaSign;
+  final int munthaHouseInVarsha;
+  final int munthaHouseInNatal;
+}
+
+/// A Mudda Yogini Dasha period (36-year Yogini cycle scaled to 1 solar year).
+class MuddaYoginiPeriod {
+  const MuddaYoginiPeriod({
+    required this.yoginiName,
+    required this.lord,
+    required this.startDate,
+    required this.endDate,
+  });
+
+  final String yoginiName;
+  final Planet lord;
+  final DateTime startDate;
+  final DateTime endDate;
+
+  Duration get duration => endDate.difference(startDate);
 }

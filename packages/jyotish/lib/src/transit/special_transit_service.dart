@@ -1,6 +1,7 @@
 import 'package:jyotish/src/models/calculation_flags.dart';
 import 'package:jyotish/src/models/geographic_location.dart';
 import 'package:jyotish/src/models/planet.dart';
+import 'package:jyotish/src/models/rashi.dart';
 import 'package:jyotish/src/transit/special_transits.dart';
 import 'package:jyotish/src/models/vedic_chart.dart';
 import 'package:jyotish/src/astronomy/ephemeris_service.dart';
@@ -651,5 +652,103 @@ class SpecialTransitService {
     }
 
     return periods;
+  }
+
+  /// Generates a chronological lifetime Sade Sati & Dhaiya (Chhoti Panoti)
+  /// table over [years] (default 100 years from birth), including exact
+  /// retrograde re-entry dates via binary search.
+  Future<List<LifetimeSaturnTransitEntry>> getLifetimeSadeSatiReport({
+    required VedicChart natalChart,
+    required GeographicLocation location,
+    int years = 100,
+    DateTime? startFrom,
+  }) async {
+    final moonInfo = natalChart.planets[Planet.moon];
+    if (moonInfo == null) {
+      throw ArgumentError('Moon position not found in natal chart');
+    }
+    final moonSign = (moonInfo.position.longitude / 30.0).floor() % 12;
+    final start = startFrom ?? natalChart.dateTime;
+    final end = DateTime.utc(
+      start.year + years,
+      start.month,
+      start.day,
+      start.hour,
+    );
+    final flags = CalculationFlags.defaultFlags();
+
+    Future<int> signAt(DateTime dt) async {
+      final pos = await _ephemerisService.calculatePlanetPosition(
+        planet: Planet.saturn,
+        dateTime: dt,
+        location: location,
+        flags: flags,
+      );
+      return (pos.longitude / 30.0).floor() % 12;
+    }
+
+    Future<DateTime> refineTransition(DateTime a, DateTime b, int signA) async {
+      var lo = a;
+      var hi = b;
+      while (hi.difference(lo).inHours > 6) {
+        final mid = lo.add(
+          Duration(milliseconds: hi.difference(lo).inMilliseconds ~/ 2),
+        );
+        final sMid = await signAt(mid);
+        if (sMid == signA) {
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      return hi;
+    }
+
+    final entries = <LifetimeSaturnTransitEntry>[];
+    var cursor = start;
+    var currentSign = await signAt(cursor);
+    var segmentStart = start;
+
+    while (cursor.isBefore(end)) {
+      final next = cursor.add(const Duration(days: 15));
+      final sample = next.isAfter(end) ? end : next;
+      final nextSign = await signAt(sample);
+      if (nextSign != currentSign || !sample.isBefore(end)) {
+        final boundary = nextSign != currentSign
+            ? await refineTransition(cursor, sample, currentSign)
+            : end;
+        final houseFromMoon = ((currentSign - moonSign) % 12 + 12) % 12 + 1;
+        if (houseFromMoon == 12 ||
+            houseFromMoon == 1 ||
+            houseFromMoon == 2 ||
+            houseFromMoon == 4 ||
+            houseFromMoon == 8) {
+          final isSadeSati =
+              houseFromMoon == 12 || houseFromMoon == 1 || houseFromMoon == 2;
+          final phaseName = switch (houseFromMoon) {
+            12 => 'Rising',
+            1 => 'Peak',
+            2 => 'Setting',
+            _ => 'Chhoti Panoti',
+          };
+          entries.add(
+            LifetimeSaturnTransitEntry(
+              isSadeSati: isSadeSati,
+              saturnSignIndex: currentSign,
+              saturnSignName: Rashi.values[currentSign].name,
+              houseFromMoon: houseFromMoon,
+              phaseName: phaseName,
+              startDate: segmentStart,
+              endDate: boundary,
+            ),
+          );
+        }
+        currentSign = nextSign;
+        segmentStart = boundary;
+      }
+      cursor = next;
+    }
+
+    return entries;
   }
 }

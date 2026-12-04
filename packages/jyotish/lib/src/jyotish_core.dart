@@ -58,6 +58,14 @@ import 'package:jyotish/src/astronomy/ephemeris_service.dart';
 import 'package:jyotish/src/astronomy/eclipse_service.dart';
 import 'package:jyotish/src/astronomy/upagraha_service.dart';
 import 'package:jyotish/src/models/upagrahas.dart';
+import 'package:jyotish/src/models/avakahada.dart';
+import 'package:jyotish/src/astronomy/avakahada_service.dart';
+import 'package:jyotish/src/systems/lal_kitab.dart';
+import 'package:jyotish/src/systems/lal_kitab_service.dart';
+import 'package:jyotish/src/analysis/ghaat_chakra_service.dart';
+import 'package:jyotish/src/analysis/numerology_service.dart';
+import 'package:jyotish/src/analysis/remedies_service.dart';
+import 'package:jyotish/src/analysis/shubh_ghadi_service.dart';
 import 'package:jyotish/src/muhurta/pancha_pakshi_service.dart';
 import 'package:jyotish/src/panchanga/vratha_service.dart';
 import 'package:jyotish/src/systems/kp_service.dart';
@@ -4575,6 +4583,162 @@ class Jyotish {
       );
     }
     return schedule;
+  }
+
+  /// Calculates the Avakahada Chakra and natal astronomical metadata.
+  AvakahadaChakra calculateAvakahadaChakra({
+    required VedicChart chart,
+    required DateTime dateTime,
+    required GeographicLocation location,
+    required DateTime sunrise,
+    double? ayanamsa,
+    double? standardTimezoneOffsetHours,
+  }) {
+    _ensureInitialized();
+    return const AvakahadaService().calculateAvakahada(
+      chart: chart,
+      dateTime: dateTime,
+      location: location,
+      sunrise: sunrise,
+      ayanamsa: ayanamsa,
+      standardTimezoneOffsetHours: standardTimezoneOffsetHours,
+    );
+  }
+
+  /// Determines the Jaimini Ishta Devata from D-1 and D-9 (Navamsa) charts.
+  IshtaDevataResult getIshtaDevata({
+    required VedicChart rashiChart,
+    required VedicChart navamsaChart,
+  }) {
+    _ensureInitialized();
+    return _jaiminiService!.getIshtaDevata(
+      rashiChart: rashiChart,
+      navamsaChart: navamsaChart,
+    );
+  }
+
+  /// Generates a 100-year chronological Sade Sati & Dhaiya (Chhoti Panoti) table.
+  Future<List<LifetimeSaturnTransitEntry>> getLifetimeSadeSatiReport({
+    required VedicChart natalChart,
+    required GeographicLocation location,
+    int years = 100,
+    DateTime? startFrom,
+  }) {
+    _ensureInitialized();
+    return _specialTransitService!.getLifetimeSadeSatiReport(
+      natalChart: natalChart,
+      location: location,
+      years: years,
+      startFrom: startFrom,
+    );
+  }
+
+  /// Calculates Western planet-to-planet aspects (including minor aspects).
+  List<WesternAspectInfo> calculateWesternAspects(
+    VedicChart chart, {
+    bool includeMinorAspects = true,
+    bool includeNodesAndOuter = true,
+  }) {
+    _ensureInitialized();
+    return _aspectService!.calculateWesternAspects(
+      chart,
+      includeMinorAspects: includeMinorAspects,
+      includeNodesAndOuter: includeNodesAndOuter,
+    );
+  }
+
+  /// Calculates Western aspects from planets onto Bhava Madhya / KP Sandhi cusps.
+  List<WesternCuspAspect> calculateCuspAspects({
+    required VedicChart chart,
+    required List<double> cusps,
+    bool includeMinorAspects = true,
+  }) {
+    _ensureInitialized();
+    return _aspectService!.calculateCuspAspects(
+      chart: chart,
+      cusps: cusps,
+      includeMinorAspects: includeMinorAspects,
+    );
+  }
+
+  /// Generates a complete Lal Kitab report (Kundli, Teva, 9 Rinas, 35-year Dasha, Varshaphal).
+  LalKitabReport analyzeLalKitab({
+    required VedicChart chart,
+    required DateTime birthDate,
+    int? targetAge,
+  }) {
+    _ensureInitialized();
+    return const LalKitabService().analyze(
+      chart: chart,
+      birthDate: birthDate,
+      targetAge: targetAge,
+    );
+  }
+
+  /// Calculates the 35-year Lal Kitab Mahadasha & Antardasha schedule.
+  List<LalKitabMahadasha> calculateLalKitabDasha({
+    required DateTime birthDate,
+    int cycles = 3,
+  }) {
+    _ensureInitialized();
+    return const LalKitabService().calculateLalKitabDasha(
+      birthDate: birthDate,
+      cycles: cycles,
+    );
+  }
+
+  /// Computes Lal Kitab Varshaphal house placements for [age] and 12 monthly charts.
+  LalKitabVarshaphalChart calculateLalKitabVarshaphal({
+    required Map<Planet, int> natalHouses,
+    required int age,
+  }) {
+    _ensureInitialized();
+    return const LalKitabService().calculateLalKitabVarshaphal(
+      natalHouses: natalHouses,
+      age: age,
+    );
+  }
+
+  /// Computes Ghaat Chakra and Anukool Bindu (favourable points).
+  GhaatAndAnukoolReport calculateGhaatAndAnukool({required VedicChart chart}) {
+    _ensureInitialized();
+    return const GhaatChakraService().calculate(chart: chart);
+  }
+
+  /// Computes Ank Jyotish (Mulank, Bhagyank, Chaldean Namank, lucky attributes).
+  NumerologyReport calculateNumerology({
+    required String name,
+    required DateTime birthDate,
+  }) {
+    _ensureInitialized();
+    return const NumerologyService().calculate(
+      name: name,
+      birthDate: birthDate,
+    );
+  }
+
+  /// Computes Gemstone, Jadi, Rudraksha, and Yantra recommendations.
+  RemedialReport calculateRemedies({required VedicChart chart}) {
+    _ensureInitialized();
+    return const RemediesService().calculate(chart: chart);
+  }
+
+  /// Evaluates Shubh Ghadi Dasha-scoring windows for Marriage, Career, Business, or House Construction.
+  List<ShubhGhadiWindow> calculateShubhGhadi({
+    required VedicChart chart,
+    required DashaResult vimshottariDasha,
+    required ShubhGhadiCategory category,
+    int minAgeYears = 18,
+    int maxAgeYears = 65,
+  }) {
+    _ensureInitialized();
+    return const ShubhGhadiService().evaluate(
+      chart: chart,
+      vimshottariDasha: vimshottariDasha,
+      category: category,
+      minAgeYears: minAgeYears,
+      maxAgeYears: maxAgeYears,
+    );
   }
 }
 

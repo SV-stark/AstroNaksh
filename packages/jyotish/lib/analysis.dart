@@ -19,3 +19,7 @@ export 'package:jyotish/src/analysis/chart_svg_renderer.dart';
 export 'package:jyotish/src/analysis/dosha.dart';
 export 'package:jyotish/src/analysis/dosha_service.dart';
 export 'package:jyotish/src/analysis/graha_yuddha_service.dart';
+export 'package:jyotish/src/analysis/ghaat_chakra_service.dart';
+export 'package:jyotish/src/analysis/numerology_service.dart';
+export 'package:jyotish/src/analysis/remedies_service.dart';
+export 'package:jyotish/src/analysis/shubh_ghadi_service.dart';

@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Brihat Horoscope Feature Parity (`avakahada.dart`, `lal_kitab.dart`, `ghaat_chakra_service.dart`, `numerology_service.dart`, `remedies_service.dart`, `shubh_ghadi_service.dart`, `jaimini_service.dart`, `tajaka_service.dart`, `varshapal_service.dart`, `special_transit_service.dart`, `aspect_service.dart`)**:
+  - **Avakahada Chakra & Natal Metadata**: `calculateAvakahadaChakra` (`AvakahadaChakra`, `PayaType`) computing Nakshatra Paya, Varna, Yoni, Gana, Vashya, Nadi, Ishtakaal, LMT correction, Obliquity of Ecliptic, Sidereal Time, and Vimshottari balance.
+  - **Lal Kitab System**: `analyzeLalKitab`, `calculateLalKitabDasha`, `calculateLalKitabVarshaphal` (`LalKitabReport`, `LalKitabTevaInfo`, 9 `LalKitabRinaType` debts, 35-year Dasha, and 12 monthly Varshaphal rotations).
+  - **Ghaat Chakra & Anukool Bindu**: `calculateGhaatAndAnukool` (`GhaatChakra`, `AnukoolBindu`).
+  - **Ank Jyotish (Numerology)**: `calculateNumerology` (`NumerologyReport`: Mulank, Bhagyank, Chaldean Namank, lucky dates/colors/mantras).
+  - **Remedial Calculators & Shubh Ghadi**: `calculateRemedies` (`RemedialReport`: Life/Punya/Bhagya Stones, Jadi, Rudraksha, Yantra) and `calculateShubhGhadi` (`ShubhGhadiWindow` for Marriage, Career, Business, House Construction).
+  - **100-Year Sade Sati, Western/Cusp Aspects, Ishta Devata, 27 Sahams, Panchadhikari & Mudda Yogini**: `getLifetimeSadeSatiReport`, `calculateWesternAspects`, `calculateCuspAspects`, `getIshtaDevata`, expanded `TajakaService` to 27 Sahams, and exposed `Panchadhikari` + `muddaYoginiDasha` on `Varshapal`.
 - **Extended Day Panchang, Calendar Epochs & Mantri Mandala (`masa.dart`, `masa_service.dart`, `panchanga_service.dart`, `muhurta.dart`, `muhurta_service.dart`, `ritual_elements.dart`, `ritual_service.dart`, `chandrabalam.dart`, `panchang_strength_service.dart`, `jyotish_core.dart`)**:
   - **Calendar Epochs & Seasons**: `getCalendarEpochs` (`CalendarEpochs`: Kaliyuga year, Kali Ahargana, Julian Day, MJD, Rata Die, Julian Calendar date, Indian National Civil Date, National Nirayana Date, Lahiri Ayanamsha), `getDrikRitu` (tropical solar Ritu), `getVedicAyana` (sidereal Ayana), and `getMantriMandala` (`MantriMandala`: 10-lord Vikram Samvat cabinet).
   - **Day/Night Metrics & Auspicious Timings**: `calculateDayNightMetrics` (`DayNightMetrics`: Dinamana, Ratrimana, Madhyahna), `calculateVijayaMuhurta`, `calculateGodhuliMuhurta`, `calculatePratahSandhya`, `calculateSayahnaSandhya`, and `calculateNishitaMuhurta`.

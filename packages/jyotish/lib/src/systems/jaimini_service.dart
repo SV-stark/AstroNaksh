@@ -89,6 +89,53 @@ class JaiminiService {
     );
   }
 
+  /// Determines the **Ishta Devata** (presiding deity) from the 12th house
+  /// from Karakamsha in the Navamsa (D-9) chart.
+  IshtaDevataResult getIshtaDevata({
+    required VedicChart rashiChart,
+    required VedicChart navamsaChart,
+  }) {
+    final karakamsa = getKarakamsa(
+      rashiChart: rashiChart,
+      navamsaChart: navamsaChart,
+    );
+    final twelfthIndex = (karakamsa.karakamsaSign.index + 11) % 12;
+    final twelfthSign = Rashi.values[twelfthIndex];
+    final twelfthLord = twelfthSign.lord;
+    final planetsInTwelfth = _getPlanetsInSign(navamsaChart, twelfthSign);
+
+    final presidingPlanet = planetsInTwelfth.isNotEmpty
+        ? planetsInTwelfth.first
+        : twelfthLord;
+
+    final deities = _deitiesForPlanet(presidingPlanet);
+
+    return IshtaDevataResult(
+      atmakaraka: karakamsa.atmakaraka,
+      karakamshaSign: karakamsa.karakamsaSign,
+      twelfthSign: twelfthSign,
+      twelfthLord: twelfthLord,
+      planetsInTwelfth: planetsInTwelfth,
+      presidingPlanet: presidingPlanet,
+      deities: deities,
+    );
+  }
+
+  static List<String> _deitiesForPlanet(Planet planet) {
+    return switch (planet) {
+      Planet.sun => ['Lord Shiva', 'Lord Rama', 'Agni'],
+      Planet.moon => ['Goddess Gauri', 'Parvati', 'Lord Krishna'],
+      Planet.mars => ['Lord Kartikeya', 'Hanuman', 'Narasimha'],
+      Planet.mercury => ['Lord Vishnu', 'Lord Krishna'],
+      Planet.jupiter => ['Lord Vishnu (Vamana)', 'Brahma', 'Ayyappa', 'Shiva'],
+      Planet.venus => ['Goddess Lakshmi', 'Annapurna', 'Parashurama'],
+      Planet.saturn => ['Lord Narayana', 'Kurma', 'Shiva', 'Hanuman'],
+      Planet.meanNode || Planet.trueNode => ['Goddess Durga', 'Varaha'],
+      Planet.ketu => ['Lord Ganesha', 'Matsya'],
+      _ => ['Lord Vishnu'],
+    };
+  }
+
   /// Calculates all Rashi Drishti (sign aspects) for a chart.
   ///
   /// Jaimini Rashi Drishti rules:

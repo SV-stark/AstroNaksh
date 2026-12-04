@@ -2,6 +2,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'package:jyotish/core.dart';
 import 'package:jyotish/systems.dart';
 
+import '../../core/ephemeris_manager.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models.dart';
 import '../../logic/jaimini_service.dart';
@@ -19,12 +20,21 @@ class _JaiminiScreenState extends State<JaiminiScreen> {
   int _selectedTab = 0;
   int _selectedDashaType = 0; // 0 for Chara, 1 for Narayana
   late final JaiminiAnalysis _analysis;
+  IshtaDevataResult? _ishtaDevata;
 
   @override
   void initState() {
     super.initState();
     final svc = JaiminiAnalysisService();
     _analysis = svc.getJaiminiAnalysis(widget.chartData);
+    final d9Chart = EphemerisManager.jyotish.getDivisionalChart(
+      rashiChart: widget.chartData.baseChart,
+      type: DivisionalChartType.d9,
+    );
+    _ishtaDevata = EphemerisManager.jyotish.getIshtaDevata(
+      rashiChart: widget.chartData.baseChart,
+      navamsaChart: d9Chart,
+    );
   }
 
   @override
@@ -148,6 +158,17 @@ class _JaiminiScreenState extends State<JaiminiScreen> {
           value: analysis.karakamsa.karakamsaSign.name,
           valueColor: Colors.teal,
         ),
+        if (_ishtaDevata != null) ...[
+          const SizedBox(height: 12),
+          _buildInfoCard(
+            icon: FluentIcons.heart,
+            title: 'Ishta Devata',
+            subtitle:
+                '12th from Karakamsa (${_ishtaDevata!.twelfthSign.name}) • Presiding: ${_ishtaDevata!.presidingPlanet.displayName}',
+            value: _ishtaDevata!.deities.join(', '),
+            valueColor: Colors.purple,
+          ),
+        ],
         const SizedBox(height: 12),
         _buildCharaKarakasCard(),
         const SizedBox(height: 12),

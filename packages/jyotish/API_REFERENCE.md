@@ -4076,6 +4076,57 @@ All methods below are exposed directly on `Jyotish` as well as their underlying 
 | `getGoodTarabalamNakshatras({required currentMoonNakshatra})` | `List<int>` | All 1-based birth Nakshatras (1–27) with auspicious Tarabalam |
 | `getDailySuryaPadaTransitions({required date, required location})` | `Future<List<PanchangaTransition<NakshatraInfo>>>` | Surya Nakshatra Pada transitions (`3°20'` steps) |
 | `getDailyPanchakaRahitaSchedule({required date, required location})` | `Future<List<PanchakaRahitaPeriod>>` | Full sunrise-to-sunrise Panchaka Rahita Muhurta timeline |
+| `calculateAvakahadaChakra({required chart, required dateTime, required location, required sunrise})` | `AvakahadaChakra` | Paya, Varna, Yoni, Gana, Vashya, Nadi, Ishtakaal, LMT, Obliquity, Sidereal Time |
+| `getIshtaDevata({required rashiChart, required navamsaChart})` | `IshtaDevataResult` | Jaimini Ishta Devata from 12th from Karakamsha |
+| `getLifetimeSadeSatiReport({required natalChart, required location, years = 100})` | `Future<List<LifetimeSaturnTransitEntry>>` | Chronological 100-year Sade Sati & Chhoti Panoti table |
+| `calculateWesternAspects(chart)` / `calculateCuspAspects({required chart, required cusps})` | `List<WesternAspectInfo>` / `List<WesternCuspAspect>` | 10 Western aspects (incl. minor) with weights, orbs, applying/separating, and Bhava/KP cusp aspects |
+| `analyzeLalKitab({required chart, required birthDate, targetAge?})` | `LalKitabReport` | Lal Kitab Kundli, Teva types, 9 Rinas, 35-year Dasha, and Varshaphal + 12 monthly charts |
+| `calculateLalKitabDasha({required birthDate, cycles = 3})` | `List<LalKitabMahadasha>` | 35-year Lal Kitab Mahadasha & Antardasha schedule |
+| `calculateLalKitabVarshaphal({required natalHouses, required age})` | `LalKitabVarshaphalChart` | Lal Kitab annual house progression & 12 monthly charts |
+| `calculateGhaatAndAnukool({required chart})` | `GhaatAndAnukoolReport` | Ghaat Chakra & Anukool Bindu (favourable points) |
+| `calculateNumerology({required name, required birthDate})` | `NumerologyReport` | Mulank, Bhagyank, Chaldean Namank, lucky numbers/dates/mantras |
+| `calculateRemedies({required chart})` | `RemedialReport` | Life/Punya/Bhagya Stones, Jadi, Rudraksha, Yantra, Mantra, Charity |
+| `calculateShubhGhadi({required chart, required vimshottariDasha, required category})` | `List<ShubhGhadiWindow>` | Marriage, Career, Business, House Construction Dasha scoring windows |
+
+### Brihat Horoscope Parity APIs
+
+```dart
+// Avakahada Chakra & Natal Metadata
+final avakahada = jyotish.calculateAvakahadaChakra(
+  chart: d1Chart,
+  dateTime: birthUtc,
+  location: location,
+  sunrise: sunrise,
+  standardTimezoneOffsetHours: 5.5,
+);
+
+// Lal Kitab (Kundli, 35-year Dasha, 9 Rinas, Teva types, Annual + 12 Monthly Charts)
+final lalKitab = jyotish.analyzeLalKitab(
+  chart: d1Chart,
+  birthDate: birthDate,
+  targetAge: 26,
+);
+
+// Ghaat Chakra & Anukool Bindu, Numerology, Remedies, Shubh Ghadi
+final ghaat = jyotish.calculateGhaatAndAnukool(chart: d1Chart);
+final numerology = jyotish.calculateNumerology(name: 'Full Name', birthDate: birthDate);
+final remedies = jyotish.calculateRemedies(chart: d1Chart);
+final marriageWindows = jyotish.calculateShubhGhadi(
+  chart: d1Chart,
+  vimshottariDasha: dasha,
+  category: ShubhGhadiCategory.marriage,
+);
+
+// Jaimini Ishta Devata, 100-year Sade Sati, Western & Cusp Aspects
+final ishta = jyotish.getIshtaDevata(rashiChart: d1Chart, navamsaChart: d9Chart);
+final sadeSati100 = await jyotish.getLifetimeSadeSatiReport(natalChart: d1Chart, location: location);
+final westernAspects = jyotish.calculateWesternAspects(d1Chart);
+final cuspAspects = jyotish.calculateCuspAspects(chart: d1Chart, cusps: d1Chart.houses.cusps);
+
+// Tajika 27 Sahams & Varshapal Panchadhikari + Mudda Yogini Dasha
+final tajaka = jyotish.tajaka.calculateTajakaEnhancements(annualChart: annualChart, natalChart: d1Chart, age: 26);
+// varshapal.panchadhikari & varshapal.muddaYoginiDasha populated automatically
+```
 
 ### ChartRenderer & VedicChartView
 

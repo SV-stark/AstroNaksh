@@ -5,6 +5,11 @@ All notable changes to AstroNaksh are documented in this file.
 ## [Unreleased] - 2026-12-04
 
 ### Added
+- **Synced `packages/jyotish` & Wired Brihat Horoscope Parity Modules**:
+  - Synced `packages/jyotish` with Lal Kitab, Avakahada Chakra, Ghaat Chakra & Anukool Bindu, Ank Jyotish (Numerology), Remedies, Shubh Ghadi, Ishta Devata, 100-year Sade Sati report, Western & Cusp Aspects, Tajika 27 Sahams, Panchadhikari, and Mudda Yogini Dasha.
+  - Added **Lal Kitab** (`LalKitabTab`) as a subsection of Horoscope in the left-side `NavigationPane` option tree (`ChartScreen`) showing Teva classifications, planetary statuses (`Nek`/`Manda`, `Soya`, `Kismat Jaganewala`), 9 Rinas, 35-year Dasha cycle, and age-based Varshaphal + 12 monthly charts.
+  - Added **Brihat Horoscope Insights** (`BrihatInsightsScreen`, accessible from Pro Lab Hub & Analysis menu) with tabs for Avakahada & Ghaat/Anukool, Ank Jyotish (Numerology), Classical Remedies & Shubh Ghadi Dasha windows, and Western & Cusp Aspects.
+  - Wired **Ishta Devata** into `JaiminiScreen`, **100-Year Sade Sati & Chhoti Panoti Schedule** into `SadeSatiScreen`, and **Panchadhikari** & **Mudda Yogini Dasha** into `VarshaphalScreen`.
 - **Synced `packages/jyotish` (`2f103c5`) & Wired Maitreya / Gajachchhaya Yogas**:
   - Synced updated `jyotish` files (`jyotish_core.dart`, `muhurta.dart`, `muhurta_service.dart`, `API_REFERENCE.md`, `CHANGELOG.md`) with `SpecialYogaType.maitreya`, `SpecialYogaType.gajachchhaya`, and `lagnaPeriods` support on `calculateSpecialYogas` / `calculateMuhurta`.
   - Updated `PanchangService.getSpecialYogas` to pass full daily `tithiTransitions`, `nakTransitions`, `sunNakTransitions`, and `udayaLagnas` (`calculateUdayaLagnas`) into `_jyotish.calculateSpecialYogas(...)`, and added UI labels for Maitreya Yoga and Gajachchhaya Yoga in `PanchangSpecialYogasTab`.

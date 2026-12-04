@@ -229,3 +229,67 @@ class AspectConfig {
     useWholeSignAspects: false,
   );
 }
+
+/// Western astrological aspect types (including minor aspects from Brihat Horoscope).
+enum WesternAspectType {
+  conjunction('Conjunction', 0.0, 15.0, 10),
+  opposition('Opposition', 180.0, 15.0, 10),
+  trine('Trine', 120.0, 6.0, 3),
+  square('Square', 90.0, 6.0, 3),
+  sextile('Sextile', 60.0, 6.0, 3),
+  nonile('Nonile', 40.0, 1.0, 1),
+  semiSquare('Semi-Square', 45.0, 1.0, 1),
+  quintile('Quintile', 72.0, 1.0, 1),
+  sesquiquadrate('Sesquiquadrate', 135.0, 1.0, 1),
+  quincunx('Quincunx', 150.0, 1.0, 1);
+
+  const WesternAspectType(
+    this.english,
+    this.angle,
+    this.defaultOrb,
+    this.weight,
+  );
+
+  final String english;
+  final double angle;
+  final double defaultOrb;
+  final int weight;
+}
+
+/// Represents a Western aspect between two planets.
+class WesternAspectInfo {
+  const WesternAspectInfo({
+    required this.aspectingPlanet,
+    required this.aspectedPlanet,
+    required this.type,
+    required this.orb,
+    required this.weight,
+    required this.isApplying,
+  });
+
+  final Planet aspectingPlanet;
+  final Planet aspectedPlanet;
+  final WesternAspectType type;
+  final double orb;
+  final int weight;
+  final bool isApplying;
+}
+
+/// Represents a Western aspect cast by a planet onto a house cusp / Bhava Madhya / KP Sandhi.
+class WesternCuspAspect {
+  const WesternCuspAspect({
+    required this.planet,
+    required this.houseNumber,
+    required this.cuspLongitude,
+    required this.type,
+    required this.orb,
+    required this.weight,
+  });
+
+  final Planet planet;
+  final int houseNumber; // 1..12
+  final double cuspLongitude;
+  final WesternAspectType type;
+  final double orb;
+  final int weight;
+}

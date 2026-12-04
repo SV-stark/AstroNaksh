@@ -44,7 +44,7 @@
 
       <nav aria-label="Primary Navigation">
         <ul class="nav-menu" id="nav-menu">
-          <li><a href="#overview" class="nav-link">Overview</a></li>
+          <li><a href="#hero" class="nav-link">Overview</a></li>
           <li><a href="#demo" class="nav-link">Interactive Demo</a></li>
           <li><a href="#pillars" class="nav-link">Architecture</a></li>
           <li><a href="#features" class="nav-link">Features</a></li>
@@ -541,7 +541,7 @@
               <h3 class="feature-box-title">Multi-Tier Dasha Explorer</h3>
             </div>
             <p class="feature-box-text">
-              Calculates Vimshottari (down to Pratyantardasha and Sookshma), Yogini (36-year cycle), and Jaimini Chara Dashas with exact balance of dasha at birth.
+              Calculates 6 Dasha systems: Vimshottari (down to Pratyantardasha &amp; Sookshma), Yogini, Chara, Narayana, Ashtottari, and Kalachakra with exact birth balance.
             </p>
           </div>
 
@@ -578,7 +578,7 @@
               <h3 class="feature-box-title">Tajik Varshaphal (Annual Horoscopy)</h3>
             </div>
             <p class="feature-box-text">
-              Solar return charts based on exact Sun degree alignment. Features Muntha, Varshesh selection via Panchavargiya Bala, and 7+ Sahams (Punya, Vidya, Yash).
+              Solar return charts based on exact Sun degree alignment. Features Muntha, Varshesh via Panchavargiya Bala, Panchadhikari, Mudda Yogini Dasha, and 27 Tajika Sahams.
             </p>
           </div>
 
@@ -590,10 +590,10 @@
                 <path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6"></path>
                 <path d="M12 2v10"></path>
               </svg>
-              <h3 class="feature-box-title">Transit Analysis &amp; Vedha</h3>
+              <h3 class="feature-box-title">Transit, Vedha &amp; 100-Year Sade Sati</h3>
             </div>
             <p class="feature-box-text">
-              Real-time planetary transits overlaid on natal charts. Evaluates Chandra Gochara, Ashtakavarga Kakshya points, and exact Vedha obstruction rules.
+              Real-time planetary transits overlaid on natal charts with Gochara Vedha, Ashtakavarga Kakshya points, and a 100-year lifetime Sade Sati &amp; Chhoti Panoti schedule.
             </p>
           </div>
 
@@ -610,6 +610,50 @@
             </div>
             <p class="feature-box-text">
               Export client consultations as formatted, high-resolution PDF dossiers containing full Kundali diagrams, Dasha timelines, Shadbala tables, and customized notes.
+            </p>
+          </div>
+
+          <!-- Feature 7 -->
+          <div class="feature-box">
+            <div class="feature-box-header">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="feature-box-icon">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+              </svg>
+              <h3 class="feature-box-title">Lal Kitab &amp; Karmic Rinas</h3>
+            </div>
+            <p class="feature-box-text">
+              Accessible directly from the Horoscope option tree: Teva classifications (Dharmi, Ratandh, Andhi, Nabalig), Nek/Manda/Soya status, 9 Rinas, 35-year Dasha, and 12 monthly Varshaphal charts.
+            </p>
+          </div>
+
+          <!-- Feature 8 -->
+          <div class="feature-box">
+            <div class="feature-box-header">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="feature-box-icon">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+              </svg>
+              <h3 class="feature-box-title">Brihat Insights &amp; Jaimini</h3>
+            </div>
+            <p class="feature-box-text">
+              Avakahada Chakra, Ghaat &amp; Anukool Bindu, Ank Jyotish (Numerology), Shubh Ghadi windows, Western &amp; Cusp Aspects, plus Jaimini Chara Karakas, Karakamsa, and Ishta Devata.
+            </p>
+          </div>
+
+          <!-- Feature 9 -->
+          <div class="feature-box">
+            <div class="feature-box-header">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="feature-box-icon">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              <h3 class="feature-box-title">Extended Panchang &amp; Muhurta</h3>
+            </div>
+            <p class="feature-box-text">
+              Daily Panchang, Hora, Choghadiya, Gowri Panchangam, Udaya Lagna, Pancha Pakshi Shastra, Monthly Vrathas &amp; Sankranti, Panchaka Rahita, Durmuhurtam, and live Vedic Clock.
             </p>
           </div>
         </div>
@@ -844,6 +888,8 @@ flutter run -d chrome     # For Web Browser</code>
             <li><a href="https://github.com/SV-stark/AstroNaksh/wiki/Shadbala" target="_blank" rel="noopener noreferrer">Shadbala &amp; Bhava Bala</a></li>
             <li><a href="https://github.com/SV-stark/AstroNaksh/wiki/Ashtakavarga" target="_blank" rel="noopener noreferrer">Ashtakavarga Matrix</a></li>
             <li><a href="https://github.com/SV-stark/AstroNaksh/wiki/Varshaphal" target="_blank" rel="noopener noreferrer">Tajik Varshaphal</a></li>
+            <li><a href="https://github.com/SV-stark/AstroNaksh/wiki/Lal-Kitab" target="_blank" rel="noopener noreferrer">Lal Kitab &amp; 9 Rinas</a></li>
+            <li><a href="https://github.com/SV-stark/AstroNaksh/wiki/Jaimini-Astrology" target="_blank" rel="noopener noreferrer">Jaimini &amp; Ishta Devata</a></li>
           </ul>
         </div>
 
@@ -852,8 +898,11 @@ flutter run -d chrome     # For Web Browser</code>
           <h4 class="footer-col-title">KP &amp; Predictions</h4>
           <ul class="footer-links">
             <li><a href="https://github.com/SV-stark/AstroNaksh/wiki/KP-System" target="_blank" rel="noopener noreferrer">KP System (249 Sub-Lords)</a></li>
+            <li><a href="https://github.com/SV-stark/AstroNaksh/wiki/Horary-Prashna" target="_blank" rel="noopener noreferrer">KP 1–249 Prashna Assistant</a></li>
+            <li><a href="https://github.com/SV-stark/AstroNaksh/wiki/Brihat-Insights" target="_blank" rel="noopener noreferrer">Brihat Horoscope Insights</a></li>
             <li><a href="https://github.com/SV-stark/AstroNaksh/wiki/Daily-Predictions" target="_blank" rel="noopener noreferrer">Daily Rashifal Engine</a></li>
             <li><a href="https://github.com/SV-stark/AstroNaksh/wiki/Panchang" target="_blank" rel="noopener noreferrer">Panchang &amp; Muhurta</a></li>
+            <li><a href="https://github.com/SV-stark/AstroNaksh/wiki/Sade-Sati" target="_blank" rel="noopener noreferrer">100-Year Sade Sati Tracker</a></li>
             <li><a href="https://github.com/SV-stark/AstroNaksh/wiki/Transit-Analysis" target="_blank" rel="noopener noreferrer">Transit &amp; Gochara Vedha</a></li>
             <li><a href="https://github.com/SV-stark/AstroNaksh/wiki/Yoga-Dosha" target="_blank" rel="noopener noreferrer">Yoga &amp; Dosha Library</a></li>
             <li><a href="https://github.com/SV-stark/AstroNaksh/wiki/Chart-Comparison" target="_blank" rel="noopener noreferrer">Matchmaking (Ashtakoota)</a></li>

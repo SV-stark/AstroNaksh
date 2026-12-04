@@ -9,7 +9,8 @@
 Built with Flutter, powered by precision astronomical calculations, and designed for both beginners and professional astrologers.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Flutter-3.10+-blue.svg" alt="Flutter Version">
+  <img src="https://img.shields.io/badge/Dart-3.10+-blue.svg" alt="Dart Version">
+  <img src="https://img.shields.io/badge/Flutter-Desktop%20%26%20Web-02569B.svg" alt="Flutter Platforms">
   <img src="https://img.shields.io/badge/License-GPL--3.0-green.svg" alt="License">
   <img src="https://img.shields.io/badge/Vedic-Astrology-orange.svg" alt="Vedic Astrology">
   <img src="https://img.shields.io/badge/KP-System-purple.svg" alt="KP System">
@@ -50,7 +51,7 @@ Vedic Astrology, known as **Jyotish**, is one of the oldest astrological systems
 - [Usage Guide](#-usage-guide)
 - [Architecture & Structure](#-architecture--structure)
 - [Roadmap](#-roadmap)
-- [Learning Resources](#-learning-resources)
+- [Documentation & Resources](#-documentation--resources)
 - [Troubleshooting & FAQ](#-troubleshooting--faq)
 - [Contributing](#-contributing)
 - [Special Thanks](#-special-thanks)
@@ -62,20 +63,22 @@ Vedic Astrology, known as **Jyotish**, is one of the oldest astrological systems
 ## ⭐ Features & Statistics
 
 ### Core Functionality
-- ✨ **Accurate Chart Calculation**: Generate precise Vedic birth charts (Kundali) using Swiss Ephemeris data.
-- ⚡ **KP System**: Complete implementation of Krishnamurti Paddhati (249 sub-divisions, ABCD significators).
+- ✨ **Accurate Chart Calculation**: Generate precise Vedic birth charts (Kundali) using Swiss Ephemeris data with **North Indian, South Indian, East Indian, and Western** chart styles, plus togglable **Upagrahas** (Gulika, Mandi, Aprakasha) and **Special Points** (Bhrigu Bindu, Yogi/Avayogi/Sahayogi, Beeja/Kshetra Sphuta).
+- ⚡ **KP System**: Complete implementation of Krishnamurti Paddhati (249 sub-divisions, ABCD significators, cuspal interlinks).
 - 🔮 **Interactive KP 1–249 Prashna Assistant**: Instant KP Horary query solver for 8 life categories (Job, Marriage, Health, Property, Finance, Education, Travel, Litigation) with verdict & timing guidance.
-- 💎 **Remedies & Gemstone Engine**: Automated Life Stone, 5th/9th Lord stones, Dusthana safety warnings, Beej Mantras, Rudraksha recommendations, and Charity items.
-- 📊 **Dasha Systems**: Vimshottari, Yogini, and Chara dasha calculations.
-- 🏠 **12 Houses & 27 Nakshatras**: Detailed analysis of house and lunar mansion influences.
-- 🎴 **Yoga & Dosha Detection**: Identify 100+ auspicious and challenging combinations.
-- 🔮 **Horary & Compatibility**: Professional matchmaking with Ashtakoota, Manglik cancellation, and Dosha Samyam.
-- 📅 **Enhanced Varshaphal**: Advanced Tajik system with Panchavargiya Bala, Varshesh selection, and 7+ Sahams.
+- 📕 **Lal Kitab**: Integrated into the Horoscope left-side navigation — Teva classifications (`Dharmi`, `Ratandh`, `Andhi`, `Nabalig`), planetary `Nek`/`Manda`/`Soya`/`Kismat Jaganewala` status, 9 Karmic Debts (Rinas), 35-year Lal Kitab Dasha cycle, and age-based Varshaphal with 12 monthly charts.
+- 🧭 **Brihat Horoscope Insights**: Avakahada Chakra & astronomical birth data, Ghaat Chakra & Anukool Bindu, Ank Jyotish (Vedic/Chaldean Numerology), Classical Remedies (Life/Punya/Bhagya stones, Jadi, Rudraksha, Yantra), Shubh Ghadi Dasha windows, and Western & Cusp Aspects.
+- 📊 **6 Dasha Systems**: Vimshottari, Yogini, Chara, Narayana, Ashtottari, and Kalachakra Dasha calculations.
+- 🕉️ **Jaimini Astrology**: Chara Karakas, Karakamsa, **Ishta Devata**, 12 Arudha Padas, and Argala analysis.
+- 🗓️ **Extended Panchang & Muhurta**: Daily Panchang elements, Hora, Choghadiya, Gowri Panchangam, Udaya Lagna, Special Yogas (including Maitreya & Gajachchhaya), Pancha Pakshi Shastra, Monthly Vrathas & Sankranti, Panchaka Rahita Muhurta schedule, Durmuhurtam, and Vedic Clock.
+- 🔬 **Pro Lab & Special Modules**: Shadbala, Ashtakavarga, Bhava Bala, Graha Avastha, Sudarshan Chakra, Sarvatobhadra Chakra, 100-year Sade Sati & Dhaiya/Panoti tracker, Graha Yuddha, Gochara Vedha, Planetary Maitri, Nadi, Career (D-10), Progeny (D-7), Birth Time Rectifier, Ayanamsa Sandbox, Ayurveda, and multi-page PDF Reports.
+- 🔮 **Horary & Compatibility**: Professional matchmaking with Ashtakoota, Manglik cancellation, and Dosha Samyam, plus Synastry chart comparison.
+- 📅 **Enhanced Varshaphal**: Advanced Tajik system with Panchavargiya Bala, Varshesh selection, **Panchadhikari**, **Mudda Yogini Dasha**, and **27 Tajika Sahams**.
 
 ### App Statistics
 - 🏙️ **Cities**: 208,000+ global and Indian cities supported (fully offline-first via indexed SQLite search).
-- 📁 **Codebase**: ~20,000+ lines of Flutter/Dart.
-- 📊 **Charts**: 16 divisional charts (D1-D60 variations).
+- 📁 **Codebase**: ~57,900+ lines of Flutter/Dart across 160 files in `lib/` (plus bundled `packages/jyotish` engine).
+- 📊 **Charts**: 16+ divisional charts (D1–D60 Shodashvarga & variations).
 
 
 ---
@@ -125,14 +128,14 @@ Vedic Astrology, known as **Jyotish**, is one of the oldest astrological systems
 ## 📥 Installation
 
 ### Prerequisites
-- Flutter SDK (^3.10.7)
+- Dart SDK `^3.10.7` / Flutter SDK
 - Windows / Linux OS or a modern Web Browser
 
 ### Steps
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/rajsanjib/astrofast.git
-   cd astrofast
+   git clone https://github.com/SV-stark/AstroNaksh.git
+   cd AstroNaksh
    ```
 2. **Install dependencies**
    ```bash
@@ -241,16 +244,11 @@ The offline cities database is compiled by merging GeoNames global data and the 
 
 ---
 
-## 📚 Learning Resources
+## 📚 Documentation & Resources
 
-### For Beginners
-- [Introduction to Vedic Astrology](docs/beginner-guide.md)
-- [Understanding Your Birth Chart](docs/understanding-chart.md)
-- [KP System Basics](docs/kp-basics.md)
-
-### For Professionals
-- [Sub-Lord Theory Deep Dive](docs/sublord-theory.md)
-- [Timing Events with Dashas](docs/dasha-timing.md)
+- [Changelog](CHANGELOG.md) — Release history and recent additions
+- [Jyotish Engine API Reference](packages/jyotish/API_REFERENCE.md) — Complete calculation API documentation
+- [Jyotish Engine Changelog](packages/jyotish/CHANGELOG.md) — Core library updates and parity milestones
 
 ---
 
@@ -289,8 +287,8 @@ We welcome contributions from developers, astrologers, and designers!
 
 ## 🙏 Special Thanks
 
-### Core Dependency: [**jyotish-flutter-library**](https://github.com/rajsanjib/jyotish-flutter-library) ⭐
-A heartfelt thank you to the maintainers of the `jyotish` library for providing the precise ephemeris computations and Vedic algorithms that power this app.
+### Core Dependency: [**jyotish-flutter-library-fork**](https://github.com/SV-stark/jyotish-flutter-library-fork) ⭐
+Built upon [**jyotish-flutter-library**](https://github.com/rajsanjib/jyotish-flutter-library) and extended in the bundled `packages/jyotish` engine for high-precision Swiss Ephemeris computations, KP, Jaimini, Lal Kitab, Tajika, and DrikPanchang/Brihat Horoscope parity algorithms.
 
 ### Acknowledgments
 - **Swiss Ephemeris**: For the world-class astronomical engine.

@@ -94,26 +94,66 @@
     12: 'Expenses, Foreign Settlements, Moksha, Solitude, Sleep & Dreams'
   };
 
+  const houseSigns = {
+    1: 'Aries (Mesha)',
+    2: 'Taurus (Vrishabha)',
+    3: 'Gemini (Mithuna)',
+    4: 'Cancer (Karkata)',
+    5: 'Leo (Simha)',
+    6: 'Virgo (Kanya)',
+    7: 'Libra (Tula)',
+    8: 'Scorpio (Vrishchika)',
+    9: 'Sagittarius (Dhanu)',
+    10: 'Capricorn (Makara)',
+    11: 'Aquarius (Kumbha)',
+    12: 'Pisces (Meena)'
+  };
+
+  // Relative offset in arcminutes vs Lahiri for interactive preview
+  const ayanamsaOffsetsMin = {
+    lahiri: 0,
+    kp: 6,
+    kp_new: 5,
+    raman: 87
+  };
+
+  let currentHouse = 1;
+  let currentAyanamsa = 'lahiri';
+
   const inspectorHouseNum = document.getElementById('inspector-house-num');
   const inspectorHouseSign = document.getElementById('inspector-house-sign');
   const inspectorHouseDesc = document.getElementById('inspector-house-desc');
   const inspectorTableBody = document.getElementById('inspector-table-body');
-  const chartStyleSelect = document.getElementById('chart-style-select');
+  const chartAyanamsaSelect = document.getElementById('chart-ayanamsa');
 
-  function renderInspector(selectedHouse = 1) {
+  function formatShiftedDegree(degStr, offsetMin) {
+    const match = degStr.match(/(\d+)°\s*(\d+)'/);
+    if (!match) return degStr;
+    const totalMin = (parseInt(match[1], 10) * 60 + parseInt(match[2], 10) + offsetMin) % (30 * 60);
+    const d = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    return `${String(d).padStart(2, '0')}° ${String(m).padStart(2, '0')}'`;
+  }
+
+  function renderInspector(selectedHouse = currentHouse) {
+    currentHouse = selectedHouse;
     if (!inspectorTableBody) return;
 
     if (inspectorHouseNum) inspectorHouseNum.textContent = `House ${selectedHouse}`;
+    if (inspectorHouseSign) inspectorHouseSign.textContent = houseSigns[selectedHouse] || 'Aries (Mesha)';
     if (inspectorHouseDesc) inspectorHouseDesc.textContent = houseSignifications[selectedHouse] || 'General house energies';
+
+    const offsetMin = ayanamsaOffsetsMin[currentAyanamsa] || 0;
 
     // Populate planetary table
     let rowsHtml = '';
     samplePlanets.forEach((p) => {
       const isCurrentHouse = p.house === selectedHouse;
+      const displayDeg = formatShiftedDegree(p.deg, offsetMin);
       rowsHtml += `
         <tr class="${isCurrentHouse ? 'highlight-row' : ''}">
           <td class="planet-cell"><span class="${p.color}">●</span> ${p.name}</td>
-          <td><span class="badge-sign">${p.sign} ${p.deg}</span></td>
+          <td><span class="badge-sign">${p.sign} ${displayDeg}</span></td>
           <td>${p.nakshatra}</td>
           <td>${p.subLord}</td>
           <td><strong>H${p.house}</strong></td>
@@ -121,6 +161,13 @@
       `;
     });
     inspectorTableBody.innerHTML = rowsHtml;
+  }
+
+  if (chartAyanamsaSelect) {
+    chartAyanamsaSelect.addEventListener('change', (e) => {
+      currentAyanamsa = e.target.value || 'lahiri';
+      renderInspector(currentHouse);
+    });
   }
 
   // Handle House Click on SVG
